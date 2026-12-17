@@ -3384,7 +3384,7 @@
     "numero_controle_pncp": "45200029000155-1-000034/2024",
     "cnpj": "54.532.001/0001-06",
     "nome": "DROGARIA MSA LTDA",
-    "lotes": 185,
+    "lotes": 223,
     "valor_documento": null,
     "documento_titulo": "Itens adjudicados",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2024/34/arquivos/1"
@@ -3393,7 +3393,7 @@
     "numero_controle_pncp": "45200029000155-1-000034/2024",
     "cnpj": "46.594.109/0001-03",
     "nome": "ANA KARLA FELICIANO MACIEL LTDA",
-    "lotes": 28,
+    "lotes": 30,
     "valor_documento": null,
     "documento_titulo": "Itens adjudicados",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2024/34/arquivos/1"
@@ -3402,7 +3402,7 @@
     "numero_controle_pncp": "45200029000155-1-000034/2024",
     "cnpj": "14.271.474/0001-82",
     "nome": "FRAGNARI DISTRIBUIDORA DE MEDICAMENTOS LTDA",
-    "lotes": 23,
+    "lotes": 26,
     "valor_documento": null,
     "documento_titulo": "Itens adjudicados",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2024/34/arquivos/1"
@@ -4131,7 +4131,7 @@
     "numero_controle_pncp": "45200029000155-1-000025/2025",
     "cnpj": "08.528.442/0001-17",
     "nome": "NUTRICIONALE COMERCIO DE ALIMENTOS LTDA",
-    "lotes": 12,
+    "lotes": 13,
     "valor_documento": null,
     "documento_titulo": "PP 016 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/25/arquivos/1"
@@ -4140,7 +4140,7 @@
     "numero_controle_pncp": "45200029000155-1-000025/2025",
     "cnpj": "52.489.075/0001-81",
     "nome": "BARRA MIX COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-    "lotes": 10,
+    "lotes": 11,
     "valor_documento": null,
     "documento_titulo": "PP 016 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/25/arquivos/1"
@@ -4149,7 +4149,16 @@
     "numero_controle_pncp": "45200029000155-1-000025/2025",
     "cnpj": "44.925.721/0001-88",
     "nome": "SERGIO AUGUSTO MATHIAS",
-    "lotes": 6,
+    "lotes": 7,
+    "valor_documento": null,
+    "documento_titulo": "PP 016 ADJUDICACAO",
+    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/25/arquivos/1"
+   },
+   {
+    "numero_controle_pncp": "45200029000155-1-000025/2025",
+    "cnpj": "44.154.592/0001-71",
+    "nome": "SANTURELI DISTRIBUIDORA E SOLUCOES EMPRESARIAIS LT",
+    "lotes": 3,
     "valor_documento": null,
     "documento_titulo": "PP 016 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/25/arquivos/1"
@@ -4159,15 +4168,6 @@
     "cnpj": "30.977.140/0001-85",
     "nome": null,
     "lotes": 3,
-    "valor_documento": null,
-    "documento_titulo": "PP 016 ADJUDICACAO",
-    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/25/arquivos/1"
-   },
-   {
-    "numero_controle_pncp": "45200029000155-1-000025/2025",
-    "cnpj": "44.154.592/0001-71",
-    "nome": "SANTURELI DISTRIBUIDORA E SOLUCOES EMPRESARIAIS LT",
-    "lotes": 2,
     "valor_documento": null,
     "documento_titulo": "PP 016 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/25/arquivos/1"
@@ -5670,7 +5670,25 @@
     "numero_controle_pncp": "45200029000155-1-000026/2025",
     "cnpj": "14.393.911/0001-30",
     "nome": "MODERNA PAPELARIA E MOVEIS PARA ESCRITORIO LTDA",
-    "lotes": 30,
+    "lotes": 37,
+    "valor_documento": null,
+    "documento_titulo": "PP 017 ADJUDICACAO",
+    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
+   },
+   {
+    "numero_controle_pncp": "45200029000155-1-000026/2025",
+    "cnpj": "44.925.721/0001-88",
+    "nome": "SERGIO AUGUSTO MATHIAS",
+    "lotes": 8,
+    "valor_documento": null,
+    "documento_titulo": "PP 017 ADJUDICACAO",
+    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
+   },
+   {
+    "numero_controle_pncp": "45200029000155-1-000026/2025",
+    "cnpj": "21.425.476/0001-44",
+    "nome": "ATACADO DO VALE LTDA",
+    "lotes": 6,
     "valor_documento": null,
     "documento_titulo": "PP 017 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
@@ -5679,6 +5697,15 @@
     "numero_controle_pncp": "45200029000155-1-000026/2025",
     "cnpj": "51.292.650/0001-99",
     "nome": "DONA CIDA DISTRIBUIDORA LTDA",
+    "lotes": 6,
+    "valor_documento": null,
+    "documento_titulo": "PP 017 ADJUDICACAO",
+    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
+   },
+   {
+    "numero_controle_pncp": "45200029000155-1-000026/2025",
+    "cnpj": "17.136.467/0001-66",
+    "nome": "G M C ATACADISTA DE MERCADORIAS EM GERAL LTDA-EPP",
     "lotes": 5,
     "valor_documento": null,
     "documento_titulo": "PP 017 ADJUDICACAO",
@@ -5695,36 +5722,9 @@
    },
    {
     "numero_controle_pncp": "45200029000155-1-000026/2025",
-    "cnpj": "21.425.476/0001-44",
-    "nome": "ATACADO DO VALE LTDA",
-    "lotes": 4,
-    "valor_documento": null,
-    "documento_titulo": "PP 017 ADJUDICACAO",
-    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
-   },
-   {
-    "numero_controle_pncp": "45200029000155-1-000026/2025",
-    "cnpj": "44.925.721/0001-88",
-    "nome": "SERGIO AUGUSTO MATHIAS",
-    "lotes": 4,
-    "valor_documento": null,
-    "documento_titulo": "PP 017 ADJUDICACAO",
-    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
-   },
-   {
-    "numero_controle_pncp": "45200029000155-1-000026/2025",
-    "cnpj": "17.136.467/0001-66",
-    "nome": "G M C ATACADISTA DE MERCADORIAS EM GERAL LTDA-EPP",
-    "lotes": 3,
-    "valor_documento": null,
-    "documento_titulo": "PP 017 ADJUDICACAO",
-    "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
-   },
-   {
-    "numero_controle_pncp": "45200029000155-1-000026/2025",
     "cnpj": "15.725.489/0001-36",
     "nome": "FABRICIO DE RAMOS & CIA. LTDA",
-    "lotes": 2,
+    "lotes": 3,
     "valor_documento": null,
     "documento_titulo": "PP 017 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
@@ -5733,7 +5733,7 @@
     "numero_controle_pncp": "45200029000155-1-000026/2025",
     "cnpj": "53.007.570/0001-70",
     "nome": "H2M REPRESENTACOES SUL FLUMINENSE LTDA",
-    "lotes": 2,
+    "lotes": 3,
     "valor_documento": null,
     "documento_titulo": "PP 017 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
@@ -5741,8 +5741,8 @@
    {
     "numero_controle_pncp": "45200029000155-1-000026/2025",
     "cnpj": "10.372.062/0001-88",
-    "nome": null,
-    "lotes": 2,
+    "nome": "R.F.GORY COMERCIAL LTDA",
+    "lotes": 1,
     "valor_documento": null,
     "documento_titulo": "PP 017 ADJUDICACAO",
     "documento_url": "https://pncp.gov.br/pncp-api/v1/orgaos/45200029000155/compras/2025/26/arquivos/1"
@@ -5750,7 +5750,7 @@
    {
     "numero_controle_pncp": "45200029000155-1-000026/2025",
     "cnpj": "52.489.075/0001-81",
-    "nome": null,
+    "nome": "BARRA MIX COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
     "lotes": 1,
     "valor_documento": null,
     "documento_titulo": "PP 017 ADJUDICACAO",
