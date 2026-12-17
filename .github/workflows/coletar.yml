@@ -1,0 +1,34 @@
+# Exemplo: coleta diária no GitHub Actions e commit dos JSONs novos.
+# Copie para .github/workflows/coletar.yml na raiz do repositório.
+name: Coletar dados (SAPL + PNCP)
+on:
+  schedule:
+    - cron: "30 9 * * *"   # 06:30 em Lavrinhas (UTC-3)
+  workflow_dispatch: {}
+permissions:
+  contents: write  # só para commitar os JSONs coletados
+concurrency:
+  group: coletar
+  cancel-in-progress: false
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Instalar pdftotext (extração de vencedor dos documentos PNCP)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Coletar e exportar
+        run: |
+          python3 coletor.py
+          python3 exportar.py
+      - name: Commitar dados atualizados
+        run: |
+          git config user.name "prometeu-coletor"
+          git config user.email "coletor@localhost"
+          git add site/dados  # banco local nunca vai para o repo
+          git diff --cached --quiet || git commit -m "dados: coleta diária $(date +%F)"
+          git push
