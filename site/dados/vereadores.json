@@ -1,0 +1,729 @@
+[
+ {
+  "id": 18,
+  "nome_parlamentar": "ANGELITA FELIPE",
+  "nome_completo": "ANGELITA FELIPE",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 164,
+  "partido_sigla": "SOLIDARIEDADE",
+  "partido_nome": "SOLIDARIEDADE",
+  "profissao": "Servidora Público Municipal",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Angelita Felipe &eacute; Vereadora de Lavrinhas pelo SOLIDARIEDADE.</p>\r\n<p>Nascida em Lavrinhas (SP) em 12/11/1965, &eacute; Servidora P&uacute;blico Municipal.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 67,
+   "total_sessoes": 81,
+   "percentual": 82.7
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 52
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 17
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 17
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Proposta Emenda Lei Orgânica Município Lavrinhas",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 52
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 20
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 17
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 4
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 4
+   }
+  ],
+  "total_materias": 188,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/18.jpg",
+  "espectro": 0
+ },
+ {
+  "id": 16,
+  "nome_parlamentar": "CELMA ENFERMEIRA",
+  "nome_completo": "CELMA APARECIDA DA PALMA CUNHA",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 189,
+  "partido_sigla": "SOLIDARIEDADE",
+  "partido_nome": "SOLIDARIEDADE",
+  "profissao": "Técnico de Enfermagem",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Celma Enfermeira &eacute; Vereadora de Lavrinhas pelo SOLIDARIEDADE.</p>\r\n<p>Nascida em Cruzeiro (SP) em 26/05/1974, &eacute; T&eacute;cnica de Enfermagem.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 59,
+   "total_sessoes": 81,
+   "percentual": 72.8
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 67
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 23
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 15
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 3
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Proposta Emenda Lei Orgânica Município Lavrinhas",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 64
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 17
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 12
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 4
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 4
+   }
+  ],
+  "total_materias": 212,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/16.jpg",
+  "espectro": 0
+ },
+ {
+  "id": 21,
+  "nome_parlamentar": "JÚNIOR PETRUKIO",
+  "nome_completo": "ANTONIO CARLOS MARCONDES DE CARVALHO JUNIOR",
+  "ativo": 1,
+  "titular": 0,
+  "votos_recebidos": 95,
+  "partido_sigla": "SOLIDARIEDADE",
+  "partido_nome": "SOLIDARIEDADE",
+  "profissao": "Pecuarista",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>J&uacute;nior Petrukio &eacute; Vereador de Lavrinhas pelo SOLIDARIEDADE.</p>\r\n<p>Nascido em Cruzeiro (SP) em 26/04/1975, &eacute; Pecuarista.</p>",
+  "fotografia": "https://sapl.lavrinhas.sp.leg.br/media/sapl/public/parlamentar/21/petrukio.png",
+  "presenca": {
+   "presentes": 2,
+   "total_sessoes": 81,
+   "percentual": 2.5
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 7
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 4
+   }
+  ],
+  "total_materias": 11,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/21.jpg",
+  "espectro": 0
+ },
+ {
+  "id": 12,
+  "nome_parlamentar": "MATHEUS DA COSTA",
+  "nome_completo": "MATHEUS DA COSTA",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 251,
+  "partido_sigla": "PSD",
+  "partido_nome": "PARTIDO SOCIAL DEMOCRÁTICO",
+  "profissao": "Autônomo",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Matheus da Costa &eacute; Vereador de Lavrinhas pelo PSD.</p>\r\n<p>Nascido em Cruzeiro (SP) em 03/09/1997, &eacute; estudante e trabalhador aut&ocirc;nomo.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 54,
+   "total_sessoes": 81,
+   "percentual": 66.7
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 17
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 14
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 4
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Emenda à Proposta de Emenda à Lei Orgânica",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 19
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 16
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 4
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 3
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 1
+   }
+  ],
+  "total_materias": 83,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "votos_fonte": "TSE, Eleições 2024 (soma por seção)",
+  "foto_tse2024": "fotos/12.jpg",
+  "espectro": 1
+ },
+ {
+  "id": 17,
+  "nome_parlamentar": "MATHEUS GUEDES",
+  "nome_completo": "MATHEUS CHAVES GUEDES PAES",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 111,
+  "partido_sigla": "PSD",
+  "partido_nome": "PARTIDO SOCIAL DEMOCRÁTICO",
+  "profissao": "",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Matheus Guedes &eacute; Vereador de Lavrinhas pelo PSD.</p>\r\n<p>Nascido em Cruzeiro (SP) em 13/07/1997, &eacute; Empreendedor.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 70,
+   "total_sessoes": 81,
+   "percentual": 86.4
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 40
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 14
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 5
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Emenda à Proposta de Emenda à Lei Orgânica",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 61
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 16
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 15
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 5
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 1
+   }
+  ],
+  "total_materias": 160,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/17.jpeg",
+  "espectro": 1
+ },
+ {
+  "id": 7,
+  "nome_parlamentar": "PROF. CLEBER",
+  "nome_completo": "JOSÉ CLEBER DA SILVA JÚNIOR",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 194,
+  "partido_sigla": "REPUBLICANOS",
+  "partido_nome": "REPUBLICANOS",
+  "profissao": "Professor",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Prof. Cleber &eacute; Vereador de Lavrinhas pelo REPUBLICANOS.</p>\r\n<p>Nascido em Cruzeiro (SP) em 27/02/1980, &eacute; Professor.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 80,
+   "total_sessoes": 81,
+   "percentual": 98.8
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 33
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 16
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 6
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 3
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 3
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 21
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 18
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 5
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 3
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 2
+   }
+  ],
+  "total_materias": 110,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "votos_fonte": "TSE, Eleições 2024 (soma por seção)",
+  "foto_tse2024": "fotos/7.jpg",
+  "espectro": 2
+ },
+ {
+  "id": 19,
+  "nome_parlamentar": "BABI MOTORISTA",
+  "nome_completo": "FLÁVIO ANTONIO SIQUEIRA",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 185,
+  "partido_sigla": "PP",
+  "partido_nome": "PARTIDO PROGRESSISTA",
+  "profissao": "Motorista Veículos Transporte Coletivo Passageiros",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Babi Motorista &eacute; Vereador de Lavrinhas pelo PP.</p>\r\n<p>Nascido em Cruzeiro (SP) em 13/07/1971, &eacute; Motorista de Ve&iacute;culos de Transporte Coletivo de Passageiros.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 66,
+   "total_sessoes": 81,
+   "percentual": 81.5
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 40
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 17
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 16
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 10
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Proposta Emenda Lei Orgânica Município Lavrinhas",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 45
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 19
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 18
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 5
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 3
+   }
+  ],
+  "total_materias": 176,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/19.jpeg",
+  "espectro": 3
+ },
+ {
+  "id": 20,
+  "nome_parlamentar": "JULIANA RODRIGUES",
+  "nome_completo": "JULIANA KÁTIA RODRIGUES",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 213,
+  "partido_sigla": "PP",
+  "partido_nome": "PARTIDO PROGRESSISTA",
+  "profissao": "Servidora Público Municipal",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Juliana Rodrigues &eacute; Vereadora de Lavrinhas pelo PP.</p>\r\n<p>Nascida em Cruzeiro (SP) em 02/05/1988, &eacute; Servidora P&uacute;blico Municipal.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 62,
+   "total_sessoes": 81,
+   "percentual": 76.5
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 71
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 20
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 16
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 6
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 3
+   },
+   {
+    "tipo": "Emenda à Proposta de Emenda à Lei Orgânica",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 76
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 18
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 16
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 4
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 3
+   }
+  ],
+  "total_materias": 234,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/20.jpeg",
+  "espectro": 3
+ },
+ {
+  "id": 13,
+  "nome_parlamentar": "CARLÃO DA CAPOEIRA",
+  "nome_completo": "ANTÔNIO CARLOS RIBEIRO",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 161,
+  "partido_sigla": "UNIÃO",
+  "partido_nome": "UNIÃO BRASIL",
+  "profissao": "Motorista Veículos Transporte Carga",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Carl&atilde;o da Capoeira &eacute; Vereador de Lavrinhas pelo UNI&Atilde;O.</p>\r\n<p>Nascido em Cruzeiro (SP) em 03/04/1983, &eacute; Motorista de Ve&iacute;culos de Transporte de Carga.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 39,
+   "total_sessoes": 81,
+   "percentual": 48.1
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 37
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 16
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 4
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 3
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2025,
+    "total": 1
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 29
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 16
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 7
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 3
+   },
+   {
+    "tipo": "Requerimento",
+    "ano": 2026,
+    "total": 1
+   }
+  ],
+  "total_materias": 117,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/13.jpeg",
+  "espectro": 4
+ },
+ {
+  "id": 6,
+  "nome_parlamentar": "OCIMARA",
+  "nome_completo": "OCIMARA PEREIRA DE LIMA",
+  "ativo": 1,
+  "titular": 1,
+  "votos_recebidos": 311,
+  "partido_sigla": "UNIÃO",
+  "partido_nome": "UNIÃO BRASIL",
+  "profissao": "Motorista Veículos Transporte Coletivo Passageiros",
+  "email": "assessoriaparla2@cmlavrinhas.sp.gov.br",
+  "biografia": "<p>Ocimara &eacute; Vereadora de Lavrinhas pelo UNI&Atilde;O.</p>\r\n<p>Nascida em Cruzeiro (SP) em 16/03/1969, &eacute; Motorista de Ve&iacute;culos de Transporte Coletivo de Passageiros.</p>",
+  "fotografia": null,
+  "presenca": {
+   "presentes": 69,
+   "total_sessoes": 81,
+   "percentual": 85.2
+  },
+  "producao": [
+   {
+    "tipo": "Indicação",
+    "ano": 2025,
+    "total": 31
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2025,
+    "total": 13
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2025,
+    "total": 3
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2025,
+    "total": 2
+   },
+   {
+    "tipo": "Indicação",
+    "ano": 2026,
+    "total": 29
+   },
+   {
+    "tipo": "Moção",
+    "ano": 2026,
+    "total": 15
+   },
+   {
+    "tipo": "Projeto de Decreto Legislativo",
+    "ano": 2026,
+    "total": 3
+   },
+   {
+    "tipo": "Projeto de Lei Ordinária",
+    "ano": 2026,
+    "total": 1
+   }
+  ],
+  "total_materias": 97,
+  "email_tipo": "assessoria_parlamentar_camara",
+  "foto_tse2024": "fotos/6.jpeg",
+  "espectro": 4
+ }
+]

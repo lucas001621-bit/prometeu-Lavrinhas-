@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>PROMETEU Lavrinhas — Câmara e Prefeitura em linguagem simples</title>
+<meta property="og:title" content="PROMETEU Lavrinhas">
+<meta property="og:description" content="Vereadores, matérias, sessões, mapa da votação e licitações de Lavrinhas-SP, com dados oficiais do SAPL, do PNCP e do TSE.">
+<meta property="og:type" content="website">
+<meta name="description" content="Vereadores, matérias, sessões e licitações de Lavrinhas-SP, com dados oficiais do SAPL e do PNCP.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5c14 22 30 34 30 55a30 30 0 1 1-60 0c0-21 16-33 30-55z' fill='%23d94f1e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div class="brand"><span class="flame" aria-hidden="true"></span><b>PROMETEU</b><span>Lavrinhas</span></div>
+      <span class="proto" id="selo-coleta">dados oficiais · SAPL · PNCP · TSE</span>
+    </div>
+    <nav class="tabs" id="abas" role="tablist" aria-label="Seções do site">
+      <button role="tab" aria-selected="true" data-aba="home" class="ativo">Início</button>
+      <button role="tab" aria-selected="false" data-aba="vereadores">Vereadores</button>
+      <button role="tab" aria-selected="false" data-aba="materias"><span class="tab-full">Matérias e leis</span><span class="tab-short">Matérias</span></button>
+      <button role="tab" aria-selected="false" data-aba="licitacoes">Licitações</button>
+      <button role="tab" aria-selected="false" data-aba="comparar">Comparar</button>
+      <button role="tab" aria-selected="false" data-aba="mapa"><span class="tab-full">Mapa da votação</span><span class="tab-short">Mapa</span></button>
+      <button role="tab" aria-selected="false" data-aba="lei-organica"><span class="tab-full">Lei Orgânica e Regimento</span><span class="tab-short">Lei Orgânica</span></button>
+      <button role="tab" aria-selected="false" data-aba="fontes"><span class="tab-full">Fontes e limites</span><span class="tab-short">Fontes</span></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="conteudo"><div class="skeleton" role="status" aria-label="Carregando o site">
+<div class="sk sk-titulo"></div><div class="sk sk-linha"></div>
+<div class="sk sk-linha curta"></div><div class="sk sk-card"></div>
+<p class="carregando">Carregando dados oficiais…</p></div></main>
+<footer class="wrap" id="rodape"></footer>
+<script src="app.js"></script>
+</body>
+</html>

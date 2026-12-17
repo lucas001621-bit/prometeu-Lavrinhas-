@@ -1,0 +1,34 @@
+{
+ "gerado_em": "2026-12-17T05:17:34.161244+00:00",
+ "ultima_coleta": "2026-12-16T20:26:15.448334+00:00",
+ "coletas": [
+  {
+   "fonte": "PNCP (Prefeitura de Lavrinhas)",
+   "terminada_em": "2026-12-16T20:26:15.448334+00:00",
+   "status": "ok"
+  },
+  {
+   "fonte": "SAPL Câmara de Lavrinhas",
+   "terminada_em": "2026-12-16T20:23:41.055882+00:00",
+   "status": "ok"
+  }
+ ],
+ "contadores": {
+  "vereadores_titulares": 9,
+  "vereadores_total_ativos": 10,
+  "materias_2025_2026": 1116,
+  "normas_2025_2026": 158,
+  "licitacoes": 65,
+  "licitacoes_com_vencedor_documental": 19,
+  "licitacoes_valor_estimado": 25587879.57,
+  "sessoes_com_lista_presenca": 81
+ },
+ "recorte_presenca": "Presença calculada sobre as sessões de 2025 em diante com lista de presença da ordem do dia registrada no SAPL (endpoint presencaordemdia). Recorte em revisão: o protótipo usava outro recorte (84 sessões).",
+ "limitacoes": [
+  "Voto individual não existe no SAPL (0 registros): só resultado agregado.",
+  "Empresa vencedora: os campos estruturados do PNCP não trazem vencedor nem valor homologado; extraímos dos documentos oficiais anexados (adjudicação/ratificação/homologação) em 19 de 65 contratações, sempre com link para o documento. Nas demais, o documento anexado é edital, parecer ou relatório sem fornecedor — não afirmamos quem venceu.",
+  "Valores de licitação são estimados, não o valor final pago. Valor de documento só é exibido quando a ratificação declara um valor único.",
+  "Mapa de votação: limites de bairro aproximados (sem malha oficial do IBGE), agrupados por local de votação do TSE.",
+  "Fotos e votos de 2024: TSE (fotos oficiais de candidatura)."
+ ]
+}

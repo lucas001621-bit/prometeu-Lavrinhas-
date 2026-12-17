@@ -1,0 +1,51 @@
+{
+ "id": 282,
+ "numero": 18,
+ "tipo": 1,
+ "data_inicio": "2026-11-04",
+ "hora_inicio": "19:00",
+ "url_video": "https://www.youtube.com/watch?v=2FeL1Zu72Pg&t=986s",
+ "url_pauta": "https://sapl.lavrinhas.sp.leg.br/media/sapl/public/sessaoplenaria/282/pauta/18_pauta_ordinaria_-_04.11.2026.pdf",
+ "url_ata": "https://sapl.lavrinhas.sp.leg.br/media/sapl/public/sessaoplenaria/282/ata/18_ata_da_18a_sessao_ordinaria_-_04.11.2026.pdf",
+ "rotulo": "18ª Ordinária da 2ª Sessão Legislativa da 19ª Legislatura",
+ "recorte": "Presentes e votadas conforme a ordem do dia registrada no SAPL (presencaordemdia + registrovotacao). Recorte em revisão: outra leitura do SAPL mostra 8 presentes e 3 votadas nesta sessão.",
+ "presentes": [
+  {
+   "nome_parlamentar": "BABI MOTORISTA",
+   "partido_sigla": "PP"
+  },
+  {
+   "nome_parlamentar": "CARLÃO DA CAPOEIRA",
+   "partido_sigla": "UNIÃO"
+  },
+  {
+   "nome_parlamentar": "JULIANA RODRIGUES",
+   "partido_sigla": "PP"
+  },
+  {
+   "nome_parlamentar": "MATHEUS GUEDES",
+   "partido_sigla": "PSD"
+  },
+  {
+   "nome_parlamentar": "OCIMARA",
+   "partido_sigla": "UNIÃO"
+  },
+  {
+   "nome_parlamentar": "PROF. CLEBER",
+   "partido_sigla": "REPUBLICANOS"
+  }
+ ],
+ "votadas": [
+  {
+   "id": 2523,
+   "tipo_descricao": "Requerimento",
+   "numero": 20,
+   "ano": 2026,
+   "link_oficial": "https://sapl.lavrinhas.sp.leg.br/materia/2523",
+   "votos_sim": 7,
+   "votos_nao": 0,
+   "abstencoes": 1,
+   "titulo_popular": "Pediu à Prefeitura: informações a respeito da fila de espera de crianças e adolescentes para atendimento nas especialidades de fonoaudiologia, psicologia, oftalmologia e terapia ocupacional, bem como sobre a oferta de serviços pelo sus e a disponibilidade de vagas via sistema cross no município"
+  }
+ ]
+}
