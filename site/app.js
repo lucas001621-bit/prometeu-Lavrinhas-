@@ -3,10 +3,17 @@
 // Lê SOMENTE os JSONs em dados/ (gerados pelo exportar.py a partir do banco).
 // Nunca chama SAPL/PNCP direto e não guarda nenhuma chave.
 // Compatível com CSP restritiva: sem onclick nem style inline.
-const CORES = {
-  "SOLIDARIEDADE": "#f97316", "PSD": "#38bdf8", "REPUBLICANOS": "#22c55e",
-  "PP": "#3b82f6", "UNIÃO": "#eab308", "UNIAO": "#eab308", "PL": "#1d4ed8"
-};
+// Cores e ordem esquerda -> direita dos partidos, como no protótipo aprovado
+// (escala de Bolognesi, Ribeiro & Codato, Dados, 2023).
+const PARTIDOS = [
+  { sigla: "SOLIDARIEDADE", curto: "Solidariedade", nome: "Solidariedade", cor: "#e07b1f", nota: "6,5" },
+  { sigla: "PSD", curto: "PSD", nome: "Partido Social Democrático", cor: "#2563eb", nota: "7,1" },
+  { sigla: "REPUBLICANOS", curto: "Republicanos", nome: "Republicanos", cor: "#b91c1c", nota: "7,8" },
+  { sigla: "PP", curto: "PP", nome: "Progressistas", cor: "#0284c7", nota: "8,2" },
+  { sigla: "UNIÃO", curto: "União Brasil", nome: "União Brasil", cor: "#6d28d9", nota: "média DEM/PSL" },
+];
+const CORES = Object.fromEntries(PARTIDOS.map((p) => [p.sigla, p.cor]));
+CORES.UNIAO = CORES["UNIÃO"];
 const PAGINA = 30; // itens renderizados por vez nas listas grandes
 const dados = {};
 const erros = {};
@@ -120,41 +127,59 @@ function secaoIndisponivel(nome) {
 
 function hemiciclo(vereadores) {
   const titulares = vereadores.filter((v) => v.titular);
-  const cx = 320, cy = 290, raio = 240;
-  const pontos = titulares.map((v, i) => {
-    const ang = Math.PI - (titulares.length === 1 ? Math.PI / 2
-      : (i / (titulares.length - 1)) * Math.PI);
-    const x = cx + raio * Math.cos(ang), y = cy - raio * Math.sin(ang) * 0.82;
-    const cor = CORES[(v.partido_sigla || "").toUpperCase()] || "#94a3b8";
-    const nomeCurto = titulo(v.nome_parlamentar).split(" ").slice(0, 2).join(" ");
-    return `<a class="seat-link" href="#vereador/${v.id}" aria-label="Abrir perfil de ${esc(titulo(v.nome_parlamentar))}, ${esc(v.partido_sigla || "")}">
-      <circle class="seat" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="26" fill="${cor}">
-      <title>${esc(titulo(v.nome_parlamentar))} — ${esc(v.partido_sigla || "")} (toque para abrir o perfil)</title></circle>
-      <text class="seat-label" x="${x.toFixed(1)}" y="${(y + 42).toFixed(1)}" text-anchor="middle">${esc(nomeCurto)}</text></a>`;
-  }).join("");
-  const partidos = [...new Map(titulares.map((v) =>
-    [v.partido_sigla, titulares.filter((t) => t.partido_sigla === v.partido_sigla).length]))];
-  const legenda = partidos.map(([sigla, n]) => {
-    const cor = (CORES[(sigla || "").toUpperCase()] || "#94a3b8").slice(1);
-    return `<button type="button" data-partido="${esc(sigla)}" aria-pressed="false">
-      <i class="cor-${cor}"></i>${esc(sigla)} · ${n} cadeira${n > 1 ? "s" : ""}</button>`;
-  }).join("");
-  const listaTextual = titulares.map((v) =>
-    `${titulo(v.nome_parlamentar)} (${v.partido_sigla || "sem partido"})`).join(", ");
+  // Cadeiras agrupadas por partido, esquerda -> direita, mais votados primeiro.
+  const cadeiras = [];
+  for (const partido of PARTIDOS) {
+    titulares.filter((v) => (v.partido_sigla || "").toUpperCase() === partido.sigla)
+      .sort((a, b) => (b.votos_recebidos || 0) - (a.votos_recebidos || 0))
+      .forEach((v) => cadeiras.push({ v, partido }));
+  }
+  // Titular de partido fora da lista conhecida entra no fim, sem sumir.
+  titulares.filter((v) => !PARTIDOS.some((p) => p.sigla === (v.partido_sigla || "").toUpperCase()))
+    .forEach((v) => cadeiras.push({ v, partido: { sigla: v.partido_sigla || "", curto: v.partido_sigla || "sem partido", cor: "#94a3b8" } }));
+  // "Cambuquinha" do protótipo: duas fileiras em arco (4 dentro, 5 fora p/ 9),
+  // bolinhas grandes e o total de cadeiras no centro.
+  const n = cadeiras.length;
+  const fileiras = n >= 5 ? [Math.floor(n * 4 / 9) || 1, n - (Math.floor(n * 4 / 9) || 1)] : [n];
+  const posicoes = [];
+  fileiras.forEach((qtd, fileira) => {
+    const raio = fileiras.length === 1 ? 190 : (fileira === 0 ? 118 : 190);
+    for (let k = 0; k < qtd; k++) {
+      const ang = Math.PI - (k + 0.5) / qtd * Math.PI;
+      posicoes.push({ x: 360 + raio * Math.cos(ang), y: 372 - raio * Math.sin(ang), ang });
+    }
+  });
+  // Ordem angular no arco: cada partido fica contíguo, esquerda -> direita.
+  posicoes.map((_, i) => i).sort((a, b) => posicoes[b].ang - posicoes[a].ang)
+    .forEach((idx, ordem) => { posicoes[idx].cadeira = cadeiras[ordem]; });
+  const pontos = posicoes.map(({ x, y, cadeira: { v, partido } }) =>
+    `<a class="seat-link" href="#vereador/${v.id}" data-partido-cadeira="${esc(partido.sigla)}"
+      aria-label="Abrir perfil de ${esc(titulo(v.nome_parlamentar))}, ${esc(partido.curto)}">
+      <circle class="seat" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="24" fill="${partido.cor}">
+      <title>${esc(titulo(v.nome_parlamentar))} · ${esc(partido.curto)} (toque para abrir o perfil)</title></circle></a>`).join("");
+  const legenda = PARTIDOS
+    .map((partido) => ({ partido, n: titulares.filter((v) => (v.partido_sigla || "").toUpperCase() === partido.sigla).length }))
+    .filter(({ n: qtd }) => qtd > 0)
+    .map(({ partido, n: qtd }) => `<button type="button" data-partido="${esc(partido.sigla)}" aria-pressed="false"
+      aria-label="${esc(partido.curto)}, ${qtd} cadeira${qtd > 1 ? "s" : ""}">
+      <i class="cor-${partido.cor.slice(1)}"></i>${esc(partido.curto)} · ${qtd}</button>`).join("");
+  const listaTextual = cadeiras.map(({ v, partido }) =>
+    `${titulo(v.nome_parlamentar)} (${partido.curto})`).join(", ");
   return `<div class="hemi-wrap">
-    <svg id="hemiciclo" viewBox="0 0 640 352" role="group"
-      aria-label="Hemiciclo da Câmara: ${titulares.length} cadeiras por partido, da esquerda para a direita">${pontos}</svg>
+    <svg id="hemiciclo" viewBox="125 135 470 255" role="group"
+      aria-label="Hemiciclo da Câmara: ${n} cadeiras por partido, da esquerda para a direita">${pontos}
+      <text class="hemi-num" x="360" y="328" text-anchor="middle">${n}</text>
+      <text class="hemi-lab" x="360" y="358" text-anchor="middle">cadeiras</text></svg>
     <div class="hemi-ends" aria-hidden="true"><span>← esquerda</span><span>direita →</span></div>
     <div class="party-legend" role="group" aria-label="Partidos da Câmara">${legenda}</div>
     <div id="party-pop" aria-live="polite"></div>
-    <p class="note centro">Ordem esquerda → direita pela classificação editorial
-    (escala de Bolognesi, Ribeiro &amp; Codato, <i>Dados</i>, 2023) — é a posição
-    nacional do partido, não do vereador. Toque num partido ou numa cadeira.</p>
-    <details><summary>Lista textual das cadeiras</summary><p>${esc(listaTextual)}</p></details>
+    <p class="note hemi-nota">Ordem esquerda → direita pela escala de
+    Bolognesi, Ribeiro &amp; Codato (<i>Dados</i>, 2023; survey com cientistas políticos, 0–10):
+    Solidariedade 6,5 · PSD 7,1 · Republicanos 7,8 · PP 8,2 · União Brasil pela média dos partidos que o formaram (DEM e PSL).
+    É a posição nacional do partido, não do vereador — e, nessa escala, a Câmara atual não tem partido de esquerda.</p>
+    <details class="hemi-lista"><summary>Lista textual das cadeiras</summary><p>${esc(listaTextual)}</p></details>
   </div>`;
 }
-
-
 
 function home() {
   if (!dados.resumo || !dados.vereadores) return secaoIndisponivel("resumo/vereadores");
@@ -167,8 +192,8 @@ function home() {
   return `
   <div class="hero hero-home">
     <h1>Câmara dos Vereadores<br>de Lavrinhas</h1>
-    <p><b>${titulares.length} vereadores</b> · legislatura 2025–2028 · ${nPartidos} partidos.<br>
-    Toque num partido para ver quem está nele.</p>
+    <p>${titulares.length} vereadores · legislatura 2025–2028 · ${nPartidos} partidos.<br>
+    Passe o mouse ou toque num partido para ver quem está nele.</p>
   </div>
   ${hemiciclo(dados.vereadores)}
   ${s ? `<button class="sessao-card" id="btn-resumo-sessao" type="button"
@@ -934,25 +959,43 @@ const LIGACOES = {
     if (btn) btn.addEventListener("click", () => navegar("sessao"));
     document.querySelectorAll("[data-goto]").forEach((b) =>
       b.addEventListener("click", () => navegar(b.dataset.goto)));
-    // Pop-up do partido expande no lugar, com foto e link de cada vereador.
-    document.querySelectorAll("[data-partido]").forEach((btnP) =>
+    // Pop-up do partido expande no lugar (hover/foco ou toque na legenda e
+    // nas cadeiras), com foto e link de cada vereador; clique na legenda
+    // já aberta fecha. Cadeira continua abrindo o perfil.
+    const mostrarPartido = (sigla) => {
+      const partido = PARTIDOS.find((p) => p.sigla === sigla);
+      if (!partido) return;
+      document.querySelectorAll("[data-partido]").forEach((b) =>
+        b.setAttribute("aria-pressed", b.dataset.partido === sigla ? "true" : "false"));
+      const membros = dados.vereadores
+        .filter((v) => (v.partido_sigla || "").toUpperCase() === sigla)
+        .sort((a, b) => (b.titular - a.titular) || ((b.votos_recebidos || 0) - (a.votos_recebidos || 0)));
+      const nTit = membros.filter((v) => v.titular).length;
+      el("party-pop").innerHTML = `<div class="party-pop">
+        <h3><span class="dot cor-${partido.cor.slice(1)}"></span>${esc(partido.curto)}</h3>
+        <p class="sub">${esc(partido.nome)} · ${nTit} cadeira${nTit === 1 ? "" : "s"} de ${dados.vereadores.filter((v) => v.titular).length} · posição na escala: ${esc(partido.nota)}</p>
+        <div class="people">${membros.map((v) => `
+          <a class="person" href="#vereador/${v.id}">${avatar(v)}
+            <span><b>${esc(titulo(v.nome_parlamentar))}${v.titular ? "" : " (suplente, fora do hemiciclo)"}</b>
+            <span>${v.total_materias} ${ROTULO_AUTORIAS} · ${fmtPct(v.presenca)} de presença (${v.presenca.presentes}/${v.presenca.total_sessoes}) · ${v.votos_recebidos ?? "—"} votos em 2024</span></span></a>`).join("")}
+        </div></div>`;
+    };
+    document.querySelectorAll("[data-partido]").forEach((btnP) => {
+      btnP.addEventListener("mouseenter", () => mostrarPartido(btnP.dataset.partido));
+      btnP.addEventListener("focus", () => mostrarPartido(btnP.dataset.partido));
       btnP.addEventListener("click", () => {
-        const sigla = btnP.dataset.partido;
-        const aberto = btnP.getAttribute("aria-pressed") === "true";
-        document.querySelectorAll("[data-partido]").forEach((b) =>
-          b.setAttribute("aria-pressed", "false"));
-        if (aberto) { el("party-pop").innerHTML = ""; return; }
-        btnP.setAttribute("aria-pressed", "true");
-        const membros = dados.vereadores.filter((v) => v.titular && v.partido_sigla === sigla);
-        el("party-pop").innerHTML = `<div class="party-pop">
-          <h3>${esc(sigla)}</h3>
-          <p class="sub">${membros.length} cadeira${membros.length > 1 ? "s" : ""} na Câmara</p>
-          <div class="people">${membros.map((v) => `
-            <a class="person" href="#vereador/${v.id}">${avatar(v)}
-              <span><b>${esc(titulo(v.nome_parlamentar))}</b>
-              <span>${v.total_materias} ${ROTULO_AUTORIAS} · ${fmtPct(v.presenca)} de presença (${v.presenca.presentes}/${v.presenca.total_sessoes}) · ${v.votos_recebidos ?? "—"} votos em 2024</span></span></a>`).join("")}
-          </div></div>`;
-      }));
+        if (btnP.getAttribute("aria-pressed") === "true" && el("party-pop").innerHTML) {
+          btnP.setAttribute("aria-pressed", "false");
+          el("party-pop").innerHTML = "";
+          return;
+        }
+        mostrarPartido(btnP.dataset.partido);
+      });
+    });
+    document.querySelectorAll("[data-partido-cadeira]").forEach((cadeira) => {
+      cadeira.addEventListener("mouseenter", () => mostrarPartido(cadeira.dataset.partidoCadeira));
+      cadeira.addEventListener("focus", () => mostrarPartido(cadeira.dataset.partidoCadeira));
+    });
     animarContadores();
   },
   materias: () => {
