@@ -459,3 +459,87 @@ h2.pop-title{font-size:clamp(1.35rem,4.5vw,2rem);font-weight:900;line-height:1.1
 .hemi-nota{margin:16px auto 0;text-align:center;max-width:64ch}
 .hemi-lista{margin-top:10px;color:var(--muted);font-size:.9rem}
 .hemi-lista summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:600}
+
+/* ===== animações dinâmicas (inspirado no repertório do site de referência:
+   reveal ao rolar, título por máscara, cascata, parallax leve) =====
+   Aprimoramento progressivo: estados escondidos só existem com .js-anim
+   no <html> (JS ligado e sem prefers-reduced-motion). */
+header{transition:box-shadow .25s ease}
+header.rolou{box-shadow:0 6px 24px rgba(16,26,34,.10)}
+nav.tabs button:hover{transform:translateY(-1px)}
+
+/* transição entre rotas */
+#conteudo.pagina-entra{animation:entra .34s cubic-bezier(.22,1,.36,1)}
+
+/* título da home revelado linha a linha, com máscara */
+.hero-home h1 .linha{display:block}
+.hero-home h1 .linha-inner{display:block}
+.js-anim .hero-home h1 .linha{overflow:hidden;padding-bottom:.09em;margin-bottom:-.09em}
+.js-anim .hero-home h1 .linha-inner{animation:linha-sobe .72s cubic-bezier(.22,1,.36,1) both}
+.js-anim .hero-home h1 .linha:nth-child(2) .linha-inner{animation-delay:.13s}
+@keyframes linha-sobe{from{transform:translateY(112%)}to{transform:none}}
+.hero-home{will-change:transform,opacity}
+
+/* reveal ao rolar (IntersectionObserver adiciona .revelado e limpa depois) */
+.js-anim [data-reveal]{opacity:0;transform:translateY(18px);
+  transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+.js-anim [data-reveal].revelado{opacity:1;transform:none}
+.js-anim .atraso-1{transition-delay:.06s}.js-anim .atraso-2{transition-delay:.12s}
+.js-anim .atraso-3{transition-delay:.18s}.js-anim .atraso-4{transition-delay:.24s}
+.js-anim .atraso-5{transition-delay:.30s}.js-anim .atraso-6{transition-delay:.36s}
+.js-anim .atraso-7{transition-delay:.42s}
+
+/* hemiciclo: bolinhas entram em cascata; centro e legenda logo atrás */
+.seat{transform-box:fill-box;transform-origin:center}
+.seat-link:hover .seat,.seat-link:focus .seat{transform:scale(1.14)}
+.js-anim .seat{animation:cadeira-entra .5s cubic-bezier(.34,1.56,.64,1) both}
+.js-anim .seat-link:nth-child(1) .seat{animation-delay:.18s}
+.js-anim .seat-link:nth-child(2) .seat{animation-delay:.24s}
+.js-anim .seat-link:nth-child(3) .seat{animation-delay:.30s}
+.js-anim .seat-link:nth-child(4) .seat{animation-delay:.36s}
+.js-anim .seat-link:nth-child(5) .seat{animation-delay:.42s}
+.js-anim .seat-link:nth-child(6) .seat{animation-delay:.48s}
+.js-anim .seat-link:nth-child(7) .seat{animation-delay:.54s}
+.js-anim .seat-link:nth-child(8) .seat{animation-delay:.60s}
+.js-anim .seat-link:nth-child(9) .seat{animation-delay:.66s}
+@keyframes cadeira-entra{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+.js-anim .hemi-num,.js-anim .hemi-lab{animation:fade .5s ease .55s both}
+.js-anim .hemi-ends{animation:fade .5s ease .7s both}
+.js-anim .party-legend button{animation:sobe-suave .45s cubic-bezier(.22,1,.36,1) both}
+.js-anim .party-legend button:nth-child(1){animation-delay:.62s}
+.js-anim .party-legend button:nth-child(2){animation-delay:.69s}
+.js-anim .party-legend button:nth-child(3){animation-delay:.76s}
+.js-anim .party-legend button:nth-child(4){animation-delay:.83s}
+.js-anim .party-legend button:nth-child(5){animation-delay:.90s}
+@keyframes sobe-suave{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* barras crescem ao aparecer */
+.js-anim .pres-bar rect.cheio,.js-anim .bar-track rect{
+  transform-box:fill-box;transform-origin:left center;
+  animation:barra-cresce .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes barra-cresce{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* hover leve e consistente nos cards */
+.item{transition:border-color .18s,transform .18s,box-shadow .18s}
+.item:hover{transform:translateY(-2px)}
+.counter,.kv>div,.doccard,.step{transition:transform .18s,border-color .18s}
+.counter:hover,.kv>div:hover,.doccard:hover,.step:hover{transform:translateY(-2px);border-color:var(--teal)}
+.grade .cartao .avatar img{transition:transform .3s ease}
+.grade .cartao:hover .avatar img{transform:scale(1.07)}
+.party-legend button:hover{transform:translateY(-1px)}
+.bairro-btns button{transition:background .18s,color .18s,transform .18s}
+.bairro-btns button:hover{transform:translateY(-1px)}
+.more{transition:border-color .18s,transform .18s}
+.more:hover{transform:translateY(-1px)}
+.back{transition:border-color .18s,transform .18s}
+.back:hover{border-color:var(--teal);transform:translateX(-2px)}
+.seg button{transition:background .18s,transform .18s}
+.seg button:active{transform:scale(.96)}
+
+/* movimento reduzido: desliga tudo, inclusive o que foi adicionado acima */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js-anim [data-reveal]{opacity:1;transform:none}
+  .hero-home{transform:none!important;opacity:1!important}
+}

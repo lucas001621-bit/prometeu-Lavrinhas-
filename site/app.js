@@ -34,23 +34,24 @@ const titulo = (nome) => (nome || "").toLowerCase()
 // Busca sem acento e sem caixa: "saude" acha "saúde", "pascoa" acha "Páscoa".
 const norm = (s) => String(s ?? "").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").toLowerCase();
-// Só http/https viram link; qualquer outro esquema (javascript:, data:) é descartado.
+// Só https vira link; http e qualquer outro esquema (javascript:, data:) são descartados.
 const linkSeguro = (u) => {
   try {
     const url = new URL(String(u ?? ""));
-    return (url.protocol === "https:" || url.protocol === "http:") ? url.href : null;
+    return url.protocol === "https:" ? url.href : null;
   } catch { return null; }
 };
 const ancora = (u, texto) => {
   const href = linkSeguro(u);
-  return href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(texto)}</a>` : "";
+  return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(texto)}</a>` : "";
 };
 
 
 const iniciais = (nome) => titulo(nome).split(/\s+/).filter(Boolean)
   .slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-const avatar = (v) => v.foto_tse2024
-  ? `<span class="avatar"><img src="${esc(v.foto_tse2024)}" alt="" loading="lazy"></span>`
+const fotoLocal = (u) => /^fotos\/[A-Za-z0-9._-]+$/.test(String(u ?? "")) ? u : null;
+const avatar = (v) => fotoLocal(v.foto_tse2024)
+  ? `<span class="avatar"><img src="${esc(fotoLocal(v.foto_tse2024))}" alt="" loading="lazy"></span>`
   : `<span class="avatar" aria-hidden="true">${esc(iniciais(v.nome_parlamentar))}</span>`;
 // Barra proporcional em SVG (atributo, sem style inline — CSP).
 const barraSvg = (valor, max, classe = "") => {
@@ -60,22 +61,95 @@ const barraSvg = (valor, max, classe = "") => {
 const presBar = (pct) => `<svg class="pres-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
   <rect class="fundo" width="100" height="8" rx="4"></rect>
   <rect class="cheio" width="${Math.max(0, Math.min(100, pct || 0))}" height="8" rx="4"></rect></svg>`;
-// Contador animado ao entrar na tela (respeita prefers-reduced-motion).
+// ---------- Animações dinâmicas (aprimoramento progressivo) ----------
+// Sem JS, sem IntersectionObserver ou com prefers-reduced-motion, todo o
+// conteúdo nasce visível: a classe .js-anim no <html> é o que liga os
+// estados iniciais escondidos no CSS.
+const REDUZ_MOVIMENTO = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!REDUZ_MOVIMENTO) document.documentElement.classList.add("js-anim");
+const observadorReveal = (!REDUZ_MOVIMENTO && "IntersectionObserver" in window)
+  ? new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (e.isIntersecting) {
+          const alvo = e.target;
+          observadorReveal.unobserve(alvo);
+          alvo.classList.add("revelado");
+          // Limpa as classes ao fim: hover/atraso voltam ao normal.
+          const limpar = () => {
+            alvo.removeAttribute("data-reveal");
+            alvo.classList.remove("revelado",
+              ...[...alvo.classList].filter((c) => c.startsWith("atraso-")));
+          };
+          alvo.addEventListener("transitionend", limpar, { once: true });
+          setTimeout(limpar, 1400);
+        }
+      }
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" })
+  : null;
+// Marca blocos para reveal ao rolar, com cascata curta dentro de grades.
+function prepararReveals(raiz = document) {
+  if (!observadorReveal) return;
+  const seletores = ".sec-head, .hero-home p, .sessao-card, .home-stats, " +
+    ".home-nav, .panel, .doccard, .counter, .kv > div, .grade > .cartao, " +
+    ".step, .cmp, .oficial-box, .alert, .aviso, #mapa-caixa, .bairro-btns, " +
+    ".legend, .profile-head, .vs, .filtros, .seg, .btn-row, .back";
+  raiz.querySelectorAll(seletores).forEach((e) => {
+    if (!e.hasAttribute("data-reveal")) e.setAttribute("data-reveal", "");
+  });
+  // Cascata só nos primeiros de cada grade (lista longa não trava).
+  raiz.querySelectorAll(".grade, .counters, .kv, .doclinks, .steps, .pres-grid")
+    .forEach((grade) => {
+      [...grade.children].slice(0, 8).forEach((filho, i) => {
+        if (i) filho.classList.add(`atraso-${Math.min(i, 7)}`);
+      });
+    });
+  raiz.querySelectorAll("[data-reveal]:not(.revelado)")
+    .forEach((e) => observadorReveal.observe(e));
+}
+// Parallax sutil do hero da home + sombra do cabeçalho ao rolar.
+let parallaxAgendado = false;
+window.addEventListener("scroll", () => {
+  if (parallaxAgendado) return;
+  parallaxAgendado = true;
+  requestAnimationFrame(() => {
+    parallaxAgendado = false;
+    document.querySelector("header")?.classList.toggle("rolou", window.scrollY > 8);
+    if (REDUZ_MOVIMENTO) return;
+    const hero = document.querySelector(".hero-home");
+    if (hero && window.scrollY < 640) {
+      const y = Math.min(14, window.scrollY * 0.08);
+      hero.style.transform = `translateY(${y.toFixed(1)}px)`;
+      hero.style.opacity = String(Math.max(0.55, 1 - window.scrollY / 1100));
+    }
+  });
+}, { passive: true });
+
+// Contador animado ao entrar na tela, uma única vez por elemento.
 function animarContadores() {
-  const els = document.querySelectorAll("[data-count]");
-  const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  els.forEach((e) => {
+  const els = document.querySelectorAll("[data-count]:not([data-contado])");
+  const rodar = (e) => {
+    e.dataset.contado = "1";
     const alvo = Number(e.dataset.count);
     const fmt = e.dataset.fmt === "brl" ? brl : (v) => Math.round(v).toLocaleString("pt-BR");
-    if (reduz || !isFinite(alvo)) { e.textContent = fmt(alvo); return; }
-    const t0 = performance.now(), dur = 700;
+    if (REDUZ_MOVIMENTO || !isFinite(alvo)) { e.textContent = fmt(alvo); return; }
+    const t0 = performance.now(), dur = 900;
     const passo = (t) => {
       const k = Math.min(1, (t - t0) / dur);
-      e.textContent = fmt(alvo * (1 - Math.pow(1 - k, 3)));
+      e.textContent = fmt(alvo * (1 - Math.pow(1 - k, 4)));
       if (k < 1) requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
-  });
+  };
+  if (REDUZ_MOVIMENTO || !("IntersectionObserver" in window)) {
+    els.forEach(rodar);
+    return;
+  }
+  const obs = new IntersectionObserver((entradas) => {
+    for (const e of entradas) {
+      if (e.isIntersecting) { obs.unobserve(e.target); rodar(e.target); }
+    }
+  }, { threshold: 0.35 });
+  els.forEach((e) => obs.observe(e));
 }
 
 const pendentes = new Set();
@@ -153,7 +227,7 @@ function hemiciclo(vereadores) {
   posicoes.map((_, i) => i).sort((a, b) => posicoes[b].ang - posicoes[a].ang)
     .forEach((idx, ordem) => { posicoes[idx].cadeira = cadeiras[ordem]; });
   const pontos = posicoes.map(({ x, y, cadeira: { v, partido } }) =>
-    `<a class="seat-link" href="#vereador/${v.id}" data-partido-cadeira="${esc(partido.sigla)}"
+    `<a class="seat-link" href="#vereador/${encodeURIComponent(v.id)}" data-partido-cadeira="${esc(partido.sigla)}"
       aria-label="Abrir perfil de ${esc(titulo(v.nome_parlamentar))}, ${esc(partido.curto)}">
       <circle class="seat" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="24" fill="${partido.cor}">
       <title>${esc(titulo(v.nome_parlamentar))} · ${esc(partido.curto)} (toque para abrir o perfil)</title></circle></a>`).join("");
@@ -191,7 +265,7 @@ function home() {
     ? new Date(dados.resumo.ultima_coleta).toLocaleDateString("pt-BR") : "—";
   return `
   <div class="hero hero-home">
-    <h1>Câmara dos Vereadores<br>de Lavrinhas</h1>
+    <h1><span class="linha"><span class="linha-inner">Câmara dos Vereadores</span></span><span class="linha"><span class="linha-inner">de Lavrinhas</span></span></h1>
     <p>${titulares.length} vereadores · legislatura 2025–2028 · ${nPartidos} partidos.<br>
     Passe o mouse ou toque num partido para ver quem está nele.</p>
   </div>
@@ -201,16 +275,16 @@ function home() {
     <span class="lab">Última sessão com registro completo</span>
     <span class="titulo">${esc(s.rotulo || "Sessão")}</span>
     <span class="nums"><span><b>${esc(s.data_inicio)}</b></span>
-      <span><b>${s.presentes.length}</b> presentes</span>
-      <span><b>${s.votadas.length}</b> matéria(s) votada(s)</span></span>
+      <span><b>${esc(s.presentes.length)}</b> presentes</span>
+      <span><b>${esc(s.votadas.length)}</b> matéria(s) votada(s)</span></span>
     <span class="cta">Ver o resumo da sessão</span></button>
     ${s.url_video ? `<p class="centro">${ancora(s.url_video, "Assistir à sessão no YouTube")}</p>` : ""}
     <p class="note centro">${esc(s.recorte || "")}</p>` : ""}
   <div class="home-stats">
-    <span><b data-count="${c.materias_2025_2026}">${c.materias_2025_2026}</b> matérias em 2025–2026</span>
-    <span><b data-count="${c.normas_2025_2026}">${c.normas_2025_2026}</b> normas em 2025–2026</span>
-    <span><b data-count="${c.licitacoes}">${c.licitacoes}</b> licitações no PNCP</span>
-    <span><b data-count="${c.licitacoes_valor_estimado}" data-fmt="brl">${brl(c.licitacoes_valor_estimado)}</b> estimados somados</span>
+    <span><b data-count="${esc(c.materias_2025_2026)}">${esc(c.materias_2025_2026)}</b> matérias em 2025–2026</span>
+    <span><b data-count="${esc(c.normas_2025_2026)}">${esc(c.normas_2025_2026)}</b> normas em 2025–2026</span>
+    <span><b data-count="${esc(c.licitacoes)}">${esc(c.licitacoes)}</b> licitações no PNCP</span>
+    <span><b data-count="${esc(c.licitacoes_valor_estimado)}" data-fmt="brl">${brl(c.licitacoes_valor_estimado)}</b> estimados somados</span>
     <span>dados oficiais coletados em <b>${coleta}</b></span>
   </div>
   <div class="home-nav">
@@ -236,20 +310,20 @@ function vereadores() {
     <div class="grade">` + dados.vereadores.map((v) => `
     <div class="cartao">
       <div class="top">${avatar(v)}
-        <div><h3><a href="#vereador/${v.id}">${esc(titulo(v.nome_parlamentar))}</a>${v.titular ? "" : '<span class="tag">suplente</span>'}</h3>
+        <div><h3><a href="#vereador/${encodeURIComponent(v.id)}">${esc(titulo(v.nome_parlamentar))}</a>${v.titular ? "" : '<span class="tag">suplente</span>'}</h3>
         <span class="party">${esc(v.partido_sigla || "sem partido")}</span></div>
       </div>
       <div class="stats">
-        <div><b>${v.total_materias}</b><span>${ROTULO_AUTORIAS}</span></div>
-        <div><b>${fmtPct(v.presenca)}</b><span>presença (${v.presenca.presentes}/${v.presenca.total_sessoes})</span></div>
-        <div><b>${v.votos_recebidos ?? "—"}</b><span>votos em 2024</span></div>
+        <div><b>${esc(v.total_materias)}</b><span>${ROTULO_AUTORIAS}</span></div>
+        <div><b>${fmtPct(v.presenca)}</b><span>presença (${esc(v.presenca.presentes)}/${esc(v.presenca.total_sessoes)})</span></div>
+        <div><b>${esc(v.votos_recebidos ?? "—")}</b><span>votos em 2024</span></div>
       </div>
-      <p class="pres-line">Presente em <b>${v.presenca.presentes} de ${v.presenca.total_sessoes}</b>
+      <p class="pres-line">Presente em <b>${esc(v.presenca.presentes)} de ${esc(v.presenca.total_sessoes)}</b>
         sessões com lista${v.titular ? "" : " (suplente só é convocado quando um titular se afasta)"}
         ${presBar(v.presenca.percentual)}</p>
       ${v.profissao ? `<p class="muted">${esc(v.profissao)}</p>` : ""}
       ${v.email ? `<p class="muted">Contato da assessoria parlamentar da Câmara: ${esc(v.email)}</p>` : ""}
-      <p><a href="#vereador/${v.id}">Ver perfil completo</a></p>
+      <p><a href="#vereador/${encodeURIComponent(v.id)}">Ver perfil completo</a></p>
     </div>`).join("") + `</div>
     <p class="note">Fotos e votos de 2024: TSE (fotos oficiais de candidatura).</p>
   </section>`;
@@ -259,16 +333,30 @@ function vereadores() {
 // Lista paginada genérica: renderiza PAGINA itens por vez, com contador e "ver mais".
 function listaPaginada(idLista, itens, renderItem) {
   let mostrados = Math.min(PAGINA, itens.length);
-  const desenhar = () => {
+  const desenhar = (animarDesde = 0) => {
     el(idLista).innerHTML =
       `<p class="result-count" role="status">Mostrando ${mostrados} de ${itens.length} resultado(s).</p>` +
       itens.slice(0, mostrados).map(renderItem).join("") +
       (mostrados < itens.length
         ? `<button type="button" class="more" id="${idLista}-mais">Mostrar mais</button>` : "");
+    // Reveal ao rolar só no lote recém-renderizado; o que já estava na
+    // tela volta sem animação (sem piscar ao clicar em "Mostrar mais").
+    if (observadorReveal) {
+      el(idLista).querySelectorAll(":scope > .item, :scope > li")
+        .forEach((item, i) => {
+          if (i >= animarDesde) {
+            item.setAttribute("data-reveal", "");
+            const pos = i - animarDesde;
+            if (pos > 0 && pos < 8) item.classList.add(`atraso-${pos}`);
+            observadorReveal.observe(item);
+          }
+        });
+    }
     const btn = el(`${idLista}-mais`);
     if (btn) btn.addEventListener("click", () => {
+      const antes = mostrados;
       mostrados = Math.min(mostrados + PAGINA, itens.length);
-      desenhar();
+      desenhar(antes);
     });
   };
   if (!itens.length) {
@@ -313,7 +401,7 @@ function filtrarMaterias() {
     (!q || norm(m.titulo_popular + " " + (m.ementa || "") + " " + m.autores.join(" ")).includes(q)));
   listaPaginada("lista-materias", lista, (m) => `
     <article class="item">
-      <div class="meta"><span class="chip">${esc(m.tipo_descricao || "Matéria")} nº ${m.numero}/${m.ano}</span>
+      <div class="meta"><span class="chip">${esc(m.tipo_descricao || "Matéria")} nº ${esc(m.numero)}/${esc(m.ano)}</span>
         <span>${esc(m.data_apresentacao || "")}</span></div>
       <p class="pop-title">${esc(m.titulo_popular)}</p>
       <p class="authors">Autoria: <b>${esc(m.autores.join(", ") || "autor não informado")}</b></p>
@@ -349,7 +437,7 @@ function filtrarLeis() {
     (!q || norm(n.titulo_popular + " " + (n.ementa || "")).includes(q)));
   listaPaginada("lista-leis", lista, (n) => `
     <article class="item">
-      <div class="meta"><span class="chip">${esc(n.tipo || "Norma")} nº ${esc(n.numero)}/${n.ano}</span>
+      <div class="meta"><span class="chip">${esc(n.tipo || "Norma")} nº ${esc(n.numero)}/${esc(n.ano)}</span>
         <span>${esc(n.data || "")}</span></div>
       <p class="pop-title">${esc(n.titulo_popular || n.ementa)}</p>
       <details class="oficial"><summary>Ementa oficial</summary><p>${esc(n.ementa)}</p></details>
@@ -365,7 +453,7 @@ function blocoVencedores(l) {
     oficiais anexados a esta contratação no PNCP — por isso não afirmamos
     quem ganhou. Os documentos estão linkados abaixo.</p>`;
   const linhas = vs.map((v) => `<li><b>${esc(v.nome || "Empresa (nome não extraível do documento)")}</b>
-    · CNPJ ${esc(v.cnpj)}${v.lotes > 1 ? ` · ${v.lotes} lotes/itens adjudicados` : ""}
+    · CNPJ ${esc(v.cnpj)}${v.lotes > 1 ? ` · ${esc(v.lotes)} lotes/itens adjudicados` : ""}
     ${v.valor_documento ? ` · valor declarado no documento: <b>${brl(v.valor_documento)}</b>` : ""}
     <br><span class="muted">Fonte: documento oficial “${esc(v.documento_titulo)}” no PNCP —
     ${ancora(v.documento_url, "abrir documento ↗")}</span></li>`).join("");
@@ -432,7 +520,7 @@ function filtrarLicitacoes() {
   listaPaginada("lista-licitacoes", lista, (l, i) => `
     <article class="item lic-item">
       <div>
-        <div class="meta"><span class="chip">${esc(l.modalidade)} nº ${esc(l.numero)}/${l.ano}</span>
+        <div class="meta"><span class="chip">${esc(l.modalidade)} nº ${esc(l.numero)}/${esc(l.ano)}</span>
           <span>publicado em ${esc(l.data_publicacao)}</span></div>
         <p class="pop-title"><a href="#licitacao/${encodeURIComponent(l.numero_controle_pncp)}">${esc(l.titulo_popular)}</a></p>
       </div>
@@ -463,18 +551,18 @@ function sessao() {
       <span class="hint">${esc(s.data_inicio)} ${esc(s.hora_inicio || "")}</span></div>
     <p class="note">${esc(s.recorte || "")}</p>
     <div class="btn-row">
-      ${s.url_video ? `<a class="yt" href="${esc(linkSeguro(s.url_video) || "#")}" target="_blank" rel="noopener">Assistir no YouTube</a>` : ""}
+      ${s.url_video ? `<a class="yt" href="${esc(linkSeguro(s.url_video) || "#")}" target="_blank" rel="noopener noreferrer">Assistir no YouTube</a>` : ""}
       ${ancora(s.url_pauta, "Pauta oficial ↗")}
       ${ancora(s.url_ata, "Ata oficial ↗")}
     </div>
     <div class="pres-grid">
-      <div class="panel"><h3>Presentes (${s.presentes.length})</h3>
+      <div class="panel"><h3>Presentes (${esc(s.presentes.length)})</h3>
         <ul class="pres-list">${s.presentes.map(pessoa).join("") || "<li>—</li>"}</ul></div>
       <div class="panel"><h3>O que foi votado</h3>
         ${s.votadas.length ? s.votadas.map((v) => `
           <p class="pop-title">${esc(v.titulo_popular)}</p>
-          <p class="muted">${esc(v.tipo_descricao || "")} nº ${v.numero}/${v.ano} ·
-            <span class="placar">${v.votos_sim ?? "—"} a favor · ${v.votos_nao ?? "—"} contra · ${v.abstencoes ?? "—"} abstenções</span><br>
+          <p class="muted">${esc(v.tipo_descricao || "")} nº ${esc(v.numero)}/${esc(v.ano)} ·
+            <span class="placar">${esc(v.votos_sim ?? "—")} a favor · ${esc(v.votos_nao ?? "—")} contra · ${esc(v.abstencoes ?? "—")} abstenções</span><br>
             ${ancora(v.link_oficial, "documento oficial ↗")}</p>`).join("")
           : "<p>Nenhuma votação registrada nesta sessão no SAPL.</p>"}
         <p class="muted">O SAPL não registra voto individual: só o placar agregado.</p></div>
@@ -558,8 +646,8 @@ function desenharMapa() {
     const externos = polys.map((p) => anelPath(p[0])).join("");
     return `<path d="${todos}" fill="${corVencedor(venc?.nome)}" fill-opacity="0.55"
         fill-rule="evenodd" stroke="none" data-bairro="${esc(bairro)}" tabindex="0" role="button"
-        aria-label="${esc(bairro)}: mais votado ${esc(venc?.nome || "")} com ${venc?.votos ?? 0} votos">
-        <title>${esc(bairro)} — ${esc(venc?.nome || "")}: ${venc?.votos ?? 0} votos</title></path>
+        aria-label="${esc(bairro)}: mais votado ${esc(venc?.nome || "")} com ${esc(venc?.votos ?? 0)} votos">
+        <title>${esc(bairro)} — ${esc(venc?.nome || "")}: ${esc(venc?.votos ?? 0)} votos</title></path>
       <path d="${externos}" fill="none" stroke="${sel ? "#101a22" : "#ffffff"}"
         stroke-width="${sel ? 3 : 2}" stroke-linejoin="round" pointer-events="none"
         data-contorno="${esc(bairro)}"></path>`;
@@ -575,8 +663,8 @@ function desenharMapa() {
         aria-label="Mapa de Lavrinhas com o vereador mais votado em 2024 em cada bairro">${paths}${pontos}</svg>`
     + `<div class="mapa-zoom"><button type="button" data-zoom="1" aria-label="Aproximar mapa">+</button>
        <button type="button" data-zoom="-1" aria-label="Afastar mapa">−</button></div>
-       <div class="mapa-atrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
-       © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div>
+       <div class="mapa-atrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+       © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a></div>
        <div id="mapa-tip" hidden></div>`;
   caixa.querySelectorAll(".mapa-tile").forEach((img) => {
     img.style.left = img.dataset.x + "px";
@@ -604,7 +692,7 @@ function ligarInteracaoMapa(caixa) {
       if (!b) return;
       const validos = b.total - b.branco - b.nulo;
       tip.innerHTML = `<b>${esc(b.bairro)}</b>` + b.ranking.slice(0, 5).map((r, i) =>
-        `<span>${i + 1}º ${esc(r.nome)} — ${r.votos} votos (${(100 * r.votos / validos).toFixed(1).replace(".", ",")}%)</span>`).join("");
+        `<span>${i + 1}º ${esc(r.nome)} — ${esc(r.votos)} votos (${(100 * r.votos / validos).toFixed(1).replace(".", ",")}%)</span>`).join("");
       const r = caixa.getBoundingClientRect();
       tip.hidden = false;
       tip.style.left = Math.min(r.width - 230, Math.max(8, (e.clientX || r.left + 16) - r.left + 12)) + "px";
@@ -732,7 +820,7 @@ function abrirDrawerBairro() {
       <span class="nm">${esc(r.nome)}${r.eleito ? ' <span class="tag">eleito</span>' : ""}
       ${r.suplente ? ' <span class="tag">suplente</span>' : ""}
       <small>nº ${esc(r.numero)}</small></span>
-      <span class="qt">${r.votos}<small>${(100 * r.votos / validos).toFixed(1).replace(".", ",")}% dos válidos</small></span>
+      <span class="qt">${esc(r.votos)}<small>${(100 * r.votos / validos).toFixed(1).replace(".", ",")}% dos válidos</small></span>
       ${barraSvg(r.votos, maior)}</li>`);
   const lista = el("ranking-bairro");
   const itens = lista.querySelectorAll(".voto-item");
@@ -752,7 +840,7 @@ function leiOrganica() {
     <p>${esc(c.resumo)}</p>
     <p>${c.links.map((l) => {
       const href = linkSeguro(l.url);
-      return href ? `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">${esc(l.rotulo)} ↗</a>` : "";
+      return href ? `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(l.rotulo)} ↗</a>` : "";
     }).join("")}</p></div>`;
   return `<section>
     <div class="sec-head"><h2>Lei Orgânica e Regimento</h2>
@@ -780,7 +868,7 @@ function comparar() {
   if (!dados.vereadores) return secaoIndisponivel("vereadores");
   const titulares = dados.vereadores.filter((v) => v.titular);
   const opcoes = (sel) => titulares.map((v) =>
-    `<option value="${v.id}"${v.id === sel ? " selected" : ""}>${esc(titulo(v.nome_parlamentar))}</option>`).join("");
+    `<option value="${esc(v.id)}"${v.id === sel ? " selected" : ""}>${esc(titulo(v.nome_parlamentar))}</option>`).join("");
   const a = titulares.find((v) => v.nome_parlamentar.includes("JULIANA")) || titulares[0];
   const b = titulares.find((v) => v.nome_parlamentar.includes("CELMA")) || titulares[1];
   return `<section>
@@ -822,8 +910,8 @@ function desenharComparacao() {
       const nb = parseFloat(String(vb).replace(",", ".")) || 0;
       const max = Math.max(na, nb);
       return `<div class="crow"><div class="lab">${esc(rotulo)}</div>
-        <div class="cell"><span class="big">${va ?? "—"}</span>${barraSvg(na, max)}</div>
-        <div class="cell"><span class="big">${vb ?? "—"}</span>${barraSvg(nb, max)}</div></div>`;
+        <div class="cell"><span class="big">${esc(va ?? "—")}</span>${barraSvg(na, max)}</div>
+        <div class="cell"><span class="big">${esc(vb ?? "—")}</span>${barraSvg(nb, max)}</div></div>`;
     }).join("")}
     </div>
     <p class="note">Presença: ${esc(titulo(A.nome_parlamentar))} presente em ${A.presenca.presentes} de
@@ -833,8 +921,8 @@ function desenharComparacao() {
 
 
 // ---------- Perfis (página própria via #vereador/ID e #licitacao/...) ----------
-const fotoVereador = (v, classe) => v.foto_tse2024
-  ? `<img class="${classe}" src="${esc(v.foto_tse2024)}" alt="Foto oficial de candidatura de ${esc(titulo(v.nome_parlamentar))} (TSE 2024)" loading="lazy" width="161" height="225">`
+const fotoVereador = (v, classe) => fotoLocal(v.foto_tse2024)
+  ? `<img class="${classe}" src="${esc(fotoLocal(v.foto_tse2024))}" alt="Foto oficial de candidatura de ${esc(titulo(v.nome_parlamentar))} (TSE 2024)" loading="lazy" width="161" height="225">`
   : "";
 const textoLimpo = (html) => {
   const t = document.createElement("textarea");
@@ -861,9 +949,9 @@ function perfilVereador(id) {
     </div>
     ${v.biografia ? `<p class="note">${esc(textoLimpo(v.biografia))}</p>` : ""}
     <div class="kv">
-      <div><b data-count="${v.total_materias}">${v.total_materias}</b><span>${ROTULO_AUTORIAS}</span></div>
+      <div><b data-count="${esc(v.total_materias)}">${esc(v.total_materias)}</b><span>${ROTULO_AUTORIAS}</span></div>
       <div><b>${fmtPct(v.presenca)}</b><span>presença (${v.presenca.presentes} de ${v.presenca.total_sessoes} sessões com lista${v.titular ? "" : "; suplente só é convocado quando um titular se afasta"})</span></div>
-      <div><b data-count="${v.votos_recebidos ?? 0}">${v.votos_recebidos ?? "—"}</b><span>votos em 2024 (TSE)</span></div>
+      <div><b data-count="${esc(v.votos_recebidos ?? 0)}">${esc(v.votos_recebidos ?? "—")}</b><span>votos em 2024 (TSE)</span></div>
       <div><b>${producaoAno(v, 2025)} → ${producaoAno(v, 2026)}</b><span>autorias por ano (soma = ${v.total_materias} no período)</span></div>
     </div>
     <div class="panel"><h3>Produção por tipo</h3>
@@ -878,7 +966,7 @@ function perfilVereador(id) {
     <div class="sec-head"><h2>Matérias recentes</h2>
       <span class="hint">as ${recentes.length} mais recentes das ${v.total_materias} ${ROTULO_AUTORIAS} de ${esc(titulo(v.nome_parlamentar))}</span></div>
     ${recentes.length ? recentes.map((m) => `<article class="item">
-        <div class="meta"><span class="chip">${esc(m.tipo_descricao || "Matéria")} nº ${m.numero}/${m.ano}</span>
+        <div class="meta"><span class="chip">${esc(m.tipo_descricao || "Matéria")} nº ${esc(m.numero)}/${esc(m.ano)}</span>
           <span>${esc(m.data_apresentacao || "")}</span></div>
         <p class="pop-title">${esc(m.titulo_popular)}</p>
         <p>${ancora(m.link_oficial, "Documento oficial ↗")}</p></article>`).join("")
@@ -894,18 +982,18 @@ function perfilLicitacao(controle) {
   const pncp = `https://pncp.gov.br/app/editais/45200029000155/${l.ano}/${l.sequencial}`;
   return `<a class="back" href="#licitacoes">← Todas as licitações</a>
   <section>
-    <div class="meta"><span class="chip">${esc(l.modalidade)} nº ${esc(l.numero)}/${l.ano}</span>
+    <div class="meta"><span class="chip">${esc(l.modalidade)} nº ${esc(l.numero)}/${esc(l.ano)}</span>
       <span class="muted">publicado no PNCP em ${esc(l.data_publicacao)}${l.situacao ? ` · ${esc(l.situacao)}` : ""}</span></div>
     <h2 class="pop-title">${esc(l.titulo_popular)}</h2>
     <div class="oficial-box"><span class="lab">Como está escrito no PNCP (objeto oficial)</span>
       <p>${esc(l.objeto)}</p>
       <p class="muted">Nº de controle PNCP: ${esc(l.numero_controle_pncp)}</p></div>
     <div class="counters" id="lic-counters">
-      <div class="counter"><div class="num" data-count="${l.valor_estimado || 0}" data-fmt="brl">${brl(l.valor_estimado)}</div>
+      <div class="counter"><div class="num" data-count="${esc(l.valor_estimado || 0)}" data-fmt="brl">${brl(l.valor_estimado)}</div>
         <div class="lab">valor estimado total</div></div>
       <div class="counter"><div class="num">—</div>
         <div class="lab">valor homologado não publicado nos campos do PNCP</div></div>
-      <div class="counter"><div class="num" data-count="${l.itens.length}">${l.itens.length}</div>
+      <div class="counter"><div class="num" data-count="${esc(l.itens.length)}">${esc(l.itens.length)}</div>
         <div class="lab">itens</div></div>
       <div class="counter"><div class="num" data-count="${(l.vencedores || []).length}">${(l.vencedores || []).length}</div>
         <div class="lab">empresa(s) vencedora(s) nos documentos oficiais</div></div>
@@ -939,7 +1027,7 @@ function ligarPerfilLicitacao(controle) {
     listaPaginada("lista-itens", itens, (it) => `
       <article class="item lic-item">
         <div><p class="pop-title">${esc(it.descricao)}</p>
-          <p class="authors">${it.quantidade ?? "—"} ${esc(it.unidade || "")} ·
+          <p class="authors">${esc(it.quantidade ?? "—")} ${esc(it.unidade || "")} ·
           estimado ${brl(it.valor_unitario_estimado)}/unidade</p></div>
         <div class="valor"><b>${brl(it.valor_total)}</b>
           <span>total estimado${l.valor_estimado && it.valor_total != null
@@ -975,9 +1063,9 @@ const LIGACOES = {
         <h3><span class="dot cor-${partido.cor.slice(1)}"></span>${esc(partido.curto)}</h3>
         <p class="sub">${esc(partido.nome)} · ${nTit} cadeira${nTit === 1 ? "" : "s"} de ${dados.vereadores.filter((v) => v.titular).length} · posição na escala: ${esc(partido.nota)}</p>
         <div class="people">${membros.map((v) => `
-          <a class="person" href="#vereador/${v.id}">${avatar(v)}
+          <a class="person" href="#vereador/${encodeURIComponent(v.id)}">${avatar(v)}
             <span><b>${esc(titulo(v.nome_parlamentar))}${v.titular ? "" : " (suplente, fora do hemiciclo)"}</b>
-            <span>${v.total_materias} ${ROTULO_AUTORIAS} · ${fmtPct(v.presenca)} de presença (${v.presenca.presentes}/${v.presenca.total_sessoes}) · ${v.votos_recebidos ?? "—"} votos em 2024</span></span></a>`).join("")}
+            <span>${v.total_materias} ${ROTULO_AUTORIAS} · ${fmtPct(v.presenca)} de presença (${esc(v.presenca.presentes)}/${esc(v.presenca.total_sessoes)}) · ${v.votos_recebidos ?? "—"} votos em 2024</span></span></a>`).join("")}
         </div></div>`;
     };
     document.querySelectorAll("[data-partido]").forEach((btnP) => {
@@ -1087,7 +1175,10 @@ function mostrar(aba, parametro) {
     conteudo.innerHTML = PAGINAS[aba]();
     if (LIGACOES[aba]) LIGACOES[aba]();
   }
-  requestAnimationFrame(() => conteudo.classList.remove("trocando"));
+  prepararReveals(conteudo);
+  conteudo.classList.remove("trocando", "pagina-entra");
+  void conteudo.offsetWidth; // reinicia a animação de entrada da rota
+  conteudo.classList.add("pagina-entra");
 }
 
 // Deep link por hash: #mapa, #vereador/12, #licitacao/<controle PNCP>...
