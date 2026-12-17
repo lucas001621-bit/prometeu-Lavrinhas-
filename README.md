@@ -116,7 +116,15 @@ Domínio próprio é opcional e se configura na hospedagem escolhida
   externa é permitido. Sem internet, os tiles somem e os polígonos dos
   bairros aparecem sobre fundo neutro, sem quebrar a página.
 - **XSS:** todo texto vindo das fontes passa por escape antes de
-  entrar no HTML (`esc()` no `app.js`).
+  entrar no HTML (`esc()` no `app.js`); links externos só https
+  (`linkSeguro()`), foto só arquivo local `fotos/...`.
+- **Coletor:** download de documento do PNCP só de
+  `https://pncp.gov.br` (allowlist), com teto de tamanho em JSON,
+  documento e texto extraído, e proteção contra zip bomb em DOCX.
+- **Auditoria 17/12/2026:** relatório em
+  `../prometeu-lavrinhas/auditoria-seguranca.md`; testes em
+  `testes/testes_seguranca.py`
+  (`python3 -m unittest testes/testes_seguranca.py`).
 - Ver o código-fonte no navegador (inspecionar elemento) é normal em
   qualquer site e não é vulnerabilidade: não há segredo para vazar.
 

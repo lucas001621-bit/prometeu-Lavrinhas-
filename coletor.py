@@ -38,6 +38,39 @@ ANOS_MATERIAS = (2025, 2026)
 ANOS_PNCP = (2024, 2025, 2026)
 MODALIDADES_PNCP = (7, 8)  # 7 = pregão presencial, 8 = dispensa
 UA = "PROMETEU-Lavrinhas-coletor/1.0 (transparencia municipal; coleta 1x/dia)"
+# Limites anti-DoS/SSRF: resposta e documento têm teto de tamanho e o
+# download de arquivo só aceita https do próprio PNCP (a URL vem da API,
+# ou seja, é dado externo — nunca confiar nela sem validar).
+MAX_JSON_BYTES = 20 * 1024 * 1024
+MAX_DOC_BYTES = 25 * 1024 * 1024
+MAX_TEXTO_CHARS = 2_000_000
+HOSTS_DOCUMENTO = {"pncp.gov.br"}
+
+
+def _ler_limitado(resposta, limite):
+    dados = resposta.read(limite + 1)
+    if len(dados) > limite:
+        raise ValueError(f"resposta maior que {limite} bytes; descartada")
+    return dados
+
+
+def url_documento_permitida(url):
+    try:
+        u = urllib.parse.urlparse(str(url or ""))
+    except ValueError:
+        return False
+    return u.scheme == "https" and (u.hostname or "") in HOSTS_DOCUMENTO
+
+
+class _RedirectHttps(urllib.request.HTTPRedirectHandler):
+    """Redirect só para https (nunca rebaixa nem troca de esquema)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlparse(newurl).scheme != "https":
+            raise ValueError(f"redirect não-https recusado: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_ABRIDOR = urllib.request.build_opener(_RedirectHttps)
 
 
 class LimiteAtingido(Exception):
@@ -51,8 +84,8 @@ def http_get_json(url, pausa=0.4, tentativas=4):
             req = urllib.request.Request(
                 url, headers={"Accept": "application/json", "User-Agent": UA}
             )
-            with urllib.request.urlopen(req, timeout=90) as r:
-                corpo = r.read()
+            with _ABRIDOR.open(req, timeout=90) as r:
+                corpo = _ler_limitado(r, MAX_JSON_BYTES)
             time.sleep(pausa)
             if not corpo.strip():
                 return None
@@ -412,15 +445,18 @@ def texto_documento(dados_bytes):
         try:
             r = subprocess.run([exe, "-layout", "-", "-"], input=dados_bytes,
                                capture_output=True, timeout=120)
-            return r.stdout.decode("utf-8", "ignore")
+            return r.stdout.decode("utf-8", "ignore")[:MAX_TEXTO_CHARS]
         except Exception:
             return ""
     if zipfile.is_zipfile(io.BytesIO(dados_bytes)):
         try:
-            x = zipfile.ZipFile(io.BytesIO(dados_bytes)).read(
-                "word/document.xml").decode("utf-8", "ignore")
+            z = zipfile.ZipFile(io.BytesIO(dados_bytes))
+            info = z.getinfo("word/document.xml")
+            if info.file_size > 10 * 1024 * 1024:  # zip bomb
+                return ""
+            x = z.read("word/document.xml").decode("utf-8", "ignore")
             x = re.sub(r"</w:p>", "\n", x)
-            return html.unescape(re.sub(r"<[^>]+>", " ", x))
+            return html.unescape(re.sub(r"<[^>]+>", " ", x))[:MAX_TEXTO_CHARS]
         except Exception:
             return ""
     return ""  # .doc antigo, imagem escaneada etc.: sem texto, só o link
@@ -471,10 +507,14 @@ def extrair_vencedores(titulo, texto):
 
 
 def http_get_bytes(url, pausa=1.0):
+    if not url_documento_permitida(url):
+        raise ValueError(f"URL de documento fora da allowlist recusada: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            dados = r.read()
+        with _ABRIDOR.open(req, timeout=120) as r:
+            if not url_documento_permitida(r.geturl()):
+                raise ValueError(f"redirect de documento fora da allowlist: {r.geturl()}")
+            dados = _ler_limitado(r, MAX_DOC_BYTES)
     except urllib.error.HTTPError as e:
         if e.code == 429:
             raise LimiteAtingido(f"429 em {url}") from e
@@ -491,7 +531,7 @@ def coletar_arquivos_pncp(db, licitacoes):
     """
     novos_arquivos, novos_vencedores = [], []
     for controle, ano, seq in licitacoes:
-        if not ano or not seq:
+        if not (isinstance(ano, int) and isinstance(seq, int) and ano and seq):
             continue
         url = f"{PNCP_API}/orgaos/{CNPJ_PREFEITURA}/compras/{ano}/{seq}/arquivos"
         try:
@@ -559,7 +599,7 @@ def coletar_pncp(db):
                         contagens["licitacoes"] += 1
                         # itens da contratação
                         ano_c, seq = c.get("anoCompra"), c.get("sequencialCompra")
-                        if ano_c and seq:
+                        if isinstance(ano_c, int) and isinstance(seq, int) and ano_c and seq:
                             pagina_item = 1
                             while True:
                                 url_itens = (

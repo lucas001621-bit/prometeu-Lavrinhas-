@@ -156,7 +156,7 @@ def main():
         # O SAPL repete o e-mail da assessoria parlamentar nos 10 cadastros:
         # não é contato individual do vereador.
         v["email_tipo"] = "assessoria_parlamentar_camara" if v.get("email") else None
-        v["fotografia"] = https(v.get("fotografia"))
+        v.pop("fotografia", None)  # minimização: frontend usa foto local TSE
         if v.get("votos_recebidos") is None and v["id"] in VOTOS_TSE2024:
             v["votos_recebidos"] = VOTOS_TSE2024[v["id"]]
             v["votos_fonte"] = "TSE, Eleições 2024 (soma por seção)"
@@ -173,9 +173,8 @@ def main():
     for m in materias:
         autores = autores_por_materia.get(m["id"], [])
         m["autores"] = [a["autor_nome"] for a in autores]
-        for campo in ("link_oficial", "texto_original"):
-            if campo in m:
-                m[campo] = https(m.get(campo))
+        m["link_oficial"] = https(m.get("link_oficial"))
+        m.pop("texto_original", None)  # não usado pelo frontend
         primeiro = autores[0]["autor_nome"].title() if autores else None
         m["titulo_popular"] = linguagem_popular(m["ementa"], primeiro)
 
@@ -183,7 +182,7 @@ def main():
     for n in normas:
         n["titulo_popular"] = linguagem_popular(n["ementa"])
         n["link_oficial"] = https(n.get("link_oficial"))
-        n["texto_integral"] = https(n.get("texto_integral"))
+        n.pop("texto_integral", None)  # não usado pelo frontend
 
     # --- última sessão com registro completo (presença + votação) ---
     ultima_sessao = None
