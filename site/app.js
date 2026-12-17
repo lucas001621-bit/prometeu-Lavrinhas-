@@ -91,8 +91,8 @@ function prepararReveals(raiz = document) {
   if (!observadorReveal) return;
   const seletores = ".sec-head, .hero-home p, .sessao-card, .home-stats, " +
     ".home-nav, .panel, .doccard, .counter, .kv > div, .grade > .cartao, " +
-    ".step, .cmp, .oficial-box, .alert, .aviso, #mapa-caixa, .bairro-btns, " +
-    ".legend, .profile-head, .vs, .filtros, .seg, .btn-row, .back";
+    ".step, .cmp, .oficial-box, .alert, .aviso, " +
+    ".profile-head, .vs, .filtros, .seg, .btn-row, .back";
   raiz.querySelectorAll(seletores).forEach((e) => {
     if (!e.hasAttribute("data-reveal")) e.setAttribute("data-reveal", "");
   });
@@ -591,175 +591,324 @@ function fontes() {
 
 
 // ---------- Mapa de votação TSE 2024 ----------
-const CORES_MAPA = ["#facc15", "#38bdf8", "#22c55e", "#f97316", "#e879f9",
-  "#f87171", "#a3e635", "#2dd4bf", "#fbbf24", "#818cf8", "#fb7185"];
+// Painel escuro no espírito da referência do Lucas: chips dos bairros no
+// topo, card do município à esquerda, polígonos limpos no centro (sem
+// mapa-base) e card claro do bairro selecionado à direita. Cor fixa por
+// bairro (chip e polígono combinam); o mais votado vai nos cards.
+// Dados reais de dados/mapa.json: eleitores aptos e votos válidos existem
+// por bairro e somam o município — nada é inventado.
+const CORES_BAIRRO = {
+  "Jardim Mavisou": "#22c55e",
+  "Centro": "#3b82f6",
+  "Capela do Jacu": "#a3e635",
+  "Pinheiros": "#7dd3fc",
+  "Village Campestre": "#f59e0b",
+};
+const corBairro = (nome) => CORES_BAIRRO[nome] || "#94a3b8";
 let bairroSelecionado = null;
-function corVencedor(nome) {
-  const vencedores = [...new Set((dados.mapa?.bairros || [])
-    .map((b) => b.ranking[0]?.nome))];
-  const i = vencedores.indexOf(nome);
-  return CORES_MAPA[(i < 0 ? 0 : i) % CORES_MAPA.length];
-}
-// Mapa-base: tiles CARTO (dados OpenStreetMap) sob os polígonos, com
-// pan/zoom próprios (sem biblioteca externa). Sem internet, os tiles
-// somem e os polígonos ficam sobre fundo neutro.
-const mapaVista = { lat: -22.522, lng: -44.897, zoom: 12 };
-function mercator(lat, lng, zoom) {
-  const escala = 256 * 2 ** zoom;
-  const x = (lng + 180) / 360 * escala;
-  const s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
-  const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * escala;
-  return [x, y];
-}
-function desenharMapa() {
-  const caixa = document.getElementById("mapa-caixa");
-  if (!caixa || !dados.mapa) return;
-  const W = caixa.clientWidth || 640, H = caixa.clientHeight || 480;
-  const { lat, lng, zoom } = mapaVista;
-  const [cx, cy] = mercator(lat, lng, zoom);
-  const proj = (la, ln) => { const [x, y] = mercator(la, ln, zoom); return [x - cx + W / 2, y - cy + H / 2]; };
-  // tiles
-  const tiles = [];
-  const x0 = Math.floor((cx - W / 2) / 256), x1 = Math.floor((cx + W / 2) / 256);
-  const y0 = Math.floor((cy - H / 2) / 256), y1 = Math.floor((cy + H / 2) / 256);
-  const sub = "abcd";
-  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
-    const s = sub[Math.abs(tx + ty) % 4];
-    tiles.push(`<img class="mapa-tile" alt="" draggable="false" loading="lazy"
-      src="https://${s}.basemaps.cartocdn.com/light_all/${zoom}/${tx}/${ty}.png"
-      data-x="${tx * 256 - cx + W / 2}" data-y="${ty * 256 - cy + H / 2}">`);
-  }
-  // um caminho por bairro (geometria dissolvida): preenchimento de todos
-  // os anéis sem contorno interno; contorno branco só no anel externo.
-  const porBairro = Object.fromEntries(dados.mapa.bairros.map((b) => [b.bairro, b]));
-  const feats = [...dados.mapa.geojson.features].sort((a, b) =>
-    (porBairro[b.properties.bairro]?.total || 0) - (porBairro[a.properties.bairro]?.total || 0));
-  const paths = feats.map((f) => {
-    const bairro = f.properties.bairro;
-    const venc = porBairro[bairro]?.ranking[0];
-    const sel = bairroSelecionado === bairro;
+const fmtNum = (v) => Number(v || 0).toLocaleString("pt-BR");
+const fmtPct1 = (parte, total) => total
+  ? (100 * parte / total).toFixed(1).replace(".", ",") + "%" : "—";
+const validosBairro = (b) => b.total - b.branco - b.nulo;
+
+function svgMapa() {
+  const W = 520, H = 760, PAD = 18;
+  const feats = dados.mapa.geojson.features;
+  const pontos = feats.flatMap((f) => {
     const polys = f.geometry.type === "MultiPolygon"
       ? f.geometry.coordinates : [f.geometry.coordinates];
-    const anelPath = (anel) => "M" + anel.map(([ln, la]) =>
-      proj(la, ln).map((v) => v.toFixed(1)).join(",")).join("L") + "Z";
-    const todos = polys.flatMap((p) => p.map(anelPath)).join("");
-    const externos = polys.map((p) => anelPath(p[0])).join("");
-    return `<path d="${todos}" fill="${corVencedor(venc?.nome)}" fill-opacity="0.55"
-        fill-rule="evenodd" stroke="none" data-bairro="${esc(bairro)}" tabindex="0" role="button"
+    return polys.flatMap((p) => p.flat());
+  });
+  const lngs = pontos.map((p) => p[0]), lats = pontos.map((p) => p[1]);
+  const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const kx = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
+  const escala = Math.min((W - 2 * PAD) / ((maxLng - minLng) * kx),
+    (H - 2 * PAD) / (maxLat - minLat));
+  const ox = (W - (maxLng - minLng) * kx * escala) / 2;
+  const oy = (H - (maxLat - minLat) * escala) / 2;
+  const proj = (lat, lng) => [
+    ox + (lng - minLng) * kx * escala,
+    oy + (maxLat - lat) * escala,
+  ];
+  const porBairro = Object.fromEntries(dados.mapa.bairros.map((b) => [b.bairro, b]));
+  // Âncoras manuais dos rótulos, em coordenadas do viewBox (520×760),
+  // escolhidas sobre a geometria real de mapa.json — NÃO no local de
+  // votação, que na Capela do Jacu fica na borda sul fragmentada e
+  // cortava o nome. Capela/Pinheiros/Centro: dentro do polígono, na
+  // área mais larga (perto do polo de inacessibilidade). Jardim
+  // Mavisou (39×46) e Village Campestre (70×67) são pequenos demais
+  // para o nome dentro: rótulo externo à esquerda, em duas linhas,
+  // com linha-guia até o polígono. Conferido por renderização da
+  // geometria: nenhuma caixa de texto invade o polígono vizinho.
+  const ROTULOS = {
+    "Capela do Jacu": { x: 300, y: 200, linhas: ["Capela do Jacu"] },
+    "Pinheiros": { x: 360, y: 440, linhas: ["Pinheiros"] },
+    "Centro": { x: 325, y: 648, linhas: ["Centro"] },
+    "Jardim Mavisou": { x: 140, y: 502, linhas: ["Jardim", "Mavisou"],
+      fim: true, externo: true, guia: [146, 510, 174, 511] },
+    "Village Campestre": { x: 132, y: 548, linhas: ["Village", "Campestre"],
+      fim: true, externo: true, guia: [138, 546, 158, 540] },
+  };
+  // Polígono, rótulo e ponto do local num grupo só: entrada, hover/foco e
+  // destaque do selecionado animam o conjunto, sem o rótulo ficar para trás.
+  const grupos = feats.map((f) => {
+    const bairro = f.properties.bairro;
+    const b = porBairro[bairro];
+    const venc = b?.ranking[0];
+    const polys = f.geometry.type === "MultiPolygon"
+      ? f.geometry.coordinates : [f.geometry.coordinates];
+    const d = polys.flatMap((p) => p.map((anel) => "M" + anel.map(([lng, lat]) =>
+      proj(lat, lng).map((v) => v.toFixed(1)).join(",")).join("L") + "Z")).join("");
+    const local = b?.locais[0];
+    const [x, y] = local ? proj(local.lat, local.lng) : [W / 2, H / 2];
+    const r = ROTULOS[bairro] || { x, y, linhas: [bairro] };
+    const ancora = r.fim ? "end" : "middle";
+    const tspans = r.linhas.map((linha, i) =>
+      `<tspan x="${r.x}" dy="${i === 0 ? 0 : 17}">${esc(linha)}</tspan>`).join("");
+    const guia = r.guia
+      ? `<line class="mapa-rotulo-guia" x1="${r.guia[0]}" y1="${r.guia[1]}"
+          x2="${r.guia[2]}" y2="${r.guia[3]}" aria-hidden="true"></line>` : "";
+    return `<g class="mapa-bairro-grupo${bairro === bairroSelecionado ? " selecionado" : ""}"
+      data-bairro-grupo="${esc(bairro)}">
+      <path d="${d}" fill="${corBairro(bairro)}" fill-rule="evenodd"
+        class="mapa-poligono${bairro === bairroSelecionado ? " selecionado" : ""}"
+        data-bairro="${esc(bairro)}" tabindex="0" role="button"
+        aria-pressed="${bairro === bairroSelecionado}"
         aria-label="${esc(bairro)}: mais votado ${esc(venc?.nome || "")} com ${esc(venc?.votos ?? 0)} votos">
         <title>${esc(bairro)} — ${esc(venc?.nome || "")}: ${esc(venc?.votos ?? 0)} votos</title></path>
-      <path d="${externos}" fill="none" stroke="${sel ? "#101a22" : "#ffffff"}"
-        stroke-width="${sel ? 3 : 2}" stroke-linejoin="round" pointer-events="none"
-        data-contorno="${esc(bairro)}"></path>`;
+      ${guia}
+      <text class="mapa-rotulo${r.externo ? " externo" : ""}" x="${r.x}" y="${r.y}"
+        text-anchor="${ancora}" aria-hidden="true">${tspans}</text>
+      <circle class="mapa-local" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" aria-hidden="true"></circle>
+    </g>`;
   }).join("");
-  const pontos = dados.mapa.bairros.flatMap((b) => b.locais.map((l) => {
-    const [px, py] = proj(l.lat, l.lng);
-    return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="#ffffff"
-      stroke="#101a22" stroke-width="2" pointer-events="none">
-      <title>${esc(l.nome)} (${esc(b.bairro)})</title></circle>`;
-  })).join("");
-  caixa.innerHTML = tiles.join("")
-    + `<svg id="mapa-svg" viewBox="0 0 ${W} ${H}" role="img"
-        aria-label="Mapa de Lavrinhas com o vereador mais votado em 2024 em cada bairro">${paths}${pontos}</svg>`
-    + `<div class="mapa-zoom"><button type="button" data-zoom="1" aria-label="Aproximar mapa">+</button>
-       <button type="button" data-zoom="-1" aria-label="Afastar mapa">−</button></div>
-       <div class="mapa-atrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
-       © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a></div>
-       <div id="mapa-tip" hidden></div>`;
-  caixa.querySelectorAll(".mapa-tile").forEach((img) => {
-    img.style.left = img.dataset.x + "px";
-    img.style.top = img.dataset.y + "px";
-    img.addEventListener("error", () => img.remove());
-  });
-  ligarInteracaoMapa(caixa);
+  return `<svg id="mapa-svg" viewBox="0 0 ${W} ${H}" role="group"
+      aria-label="Mapa de Lavrinhas com os cinco bairros; escolha um bairro para ver o mais votado em 2024">
+    <g id="mapa-grupo">${grupos}</g></svg>`;
 }
-function ligarInteracaoMapa(caixa) {
-  const tip = caixa.querySelector("#mapa-tip");
-  const escolher = (nome) => {
-    bairroSelecionado = nome;
-    document.querySelectorAll("[data-bairro-btn]").forEach((btn) =>
-      btn.setAttribute("aria-pressed", btn.dataset.bairroBtn === nome ? "true" : "false"));
-    desenharMapa();
-    abrirDrawerBairro();
+
+// Número do card pronto para contar até o valor final na troca de bairro.
+const numMapa = (chave, valor, formato = "int") =>
+  `<span data-mapa-numero="${chave}" data-mapa-valor="${valor}" data-mapa-formato="${formato}">${
+    formato === "pct" ? fmtPct1(valor, 100) : fmtNum(valor)}</span>`;
+const pctValor = (parte, total) => total ? 100 * parte / total : 0;
+
+function cardBairroHtml(b) {
+  const validos = validosBairro(b);
+  const venc = b.ranking[0];
+  return `<p class="mapa-card-lab">Bairro selecionado</p>
+    <h3 class="mapa-card-titulo">${esc(b.bairro)}</h3>
+    <p class="mapa-card-meta">${numMapa("eleitores", b.eleitores)} eleitores aptos ·
+      ${numMapa("validos", validos)} votos válidos</p>
+    <div class="mapa-vencedor">
+      <div class="mapa-vencedor-info">
+        <span class="mapa-vencedor-lab">★ Mais votado</span>
+        <strong>${esc(venc.nome)}${venc.eleito ? "" : ' <span class="mapa-tag">não eleito</span>'}</strong>
+        <small>nº ${esc(venc.numero)}</small>
+      </div>
+      <div class="mapa-vencedor-nums">
+        <b>${numMapa("vencedor-votos", venc.votos)}</b><span>votos</span>
+        <strong>${numMapa("vencedor-pct", pctValor(venc.votos, validos), "pct")}</strong><span>dos válidos</span>
+      </div>
+    </div>
+    <p class="mapa-card-lab mapa-ranking-lab">Ranking no bairro</p>
+    <ol class="mapa-ranking">
+      ${b.ranking.slice(0, 5).map((r, i) => `<li>
+        <span class="mapa-pos">${i + 1}</span>
+        <span class="mapa-nome">${esc(r.nome)}</span>
+        <span class="mapa-votos">${numMapa(`ranking-${i}-votos`, r.votos)}
+          <small>${numMapa(`ranking-${i}-pct`, pctValor(r.votos, validos), "pct")}</small></span>
+      </li>`).join("")}
+    </ol>
+    <button type="button" class="mapa-ver-todos" data-ver-bairro>
+      Ver os ${b.ranking.length} candidatos e locais de votação</button>`;
+}
+
+// Contagem suave dos números do card: parte do valor que estava na tela
+// (troca rápida de bairro não salta) e pousa exatamente no valor real.
+const mapaValoresAtuais = {};
+let mapaNumerosToken = 0;
+function animarNumerosMapa(card) {
+  if (!card) return;
+  const token = ++mapaNumerosToken;
+  const itens = [...card.querySelectorAll("[data-mapa-numero]")].map((e, i) => ({
+    e, i,
+    chave: e.dataset.mapaNumero,
+    alvo: Number(e.dataset.mapaValor) || 0,
+    pct: e.dataset.mapaFormato === "pct",
+    de: mapaValoresAtuais[e.dataset.mapaNumero] ?? 0,
+  }));
+  const formatar = (item, v) => item.pct
+    ? v.toFixed(1).replace(".", ",") + "%" : fmtNum(Math.round(v));
+  if (REDUZ_MOVIMENTO) {
+    for (const item of itens) {
+      mapaValoresAtuais[item.chave] = item.alvo;
+      item.e.textContent = formatar(item, item.alvo);
+    }
+    return;
+  }
+  const t0 = performance.now(), dur = 480;
+  const passo = (t) => {
+    if (token !== mapaNumerosToken) return; // outra troca assumiu
+    let acabou = true;
+    for (const item of itens) {
+      const k = Math.min(1, Math.max(0, (t - t0 - item.i * 28) / dur));
+      if (k < 1) acabou = false;
+      const v = item.de + (item.alvo - item.de) * (1 - Math.pow(1 - k, 3));
+      mapaValoresAtuais[item.chave] = k >= 1 ? item.alvo : v;
+      item.e.textContent = formatar(item, mapaValoresAtuais[item.chave]);
+    }
+    if (!acabou) requestAnimationFrame(passo);
   };
+  requestAnimationFrame(passo);
+}
+
+function selecionarBairro(nome) {
+  if (!dados.mapa?.bairros.some((b) => b.bairro === nome)) return;
+  const card = el("mapa-card-bairro");
+  // Hover/foco repetido no bairro já selecionado não re-renderiza nem
+  // reanima o card (era a fonte de tremida ao passear o mouse).
+  const sincronizado = [...document.querySelectorAll("[data-bairro-btn]")]
+    .some((btn) => btn.dataset.bairroBtn === nome && btn.classList.contains("ativo"));
+  if (nome === bairroSelecionado && sincronizado && card?.children.length) return;
+  bairroSelecionado = nome;
+  document.querySelectorAll("[data-bairro-btn]").forEach((btn) => {
+    const ativo = btn.dataset.bairroBtn === nome;
+    btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+    btn.classList.toggle("ativo", ativo);
+  });
+  document.querySelectorAll("#mapa-svg path[data-bairro]").forEach((path) => {
+    const ativo = path.dataset.bairro === nome;
+    path.classList.toggle("selecionado", ativo);
+    path.setAttribute("aria-pressed", ativo ? "true" : "false");
+  });
+  document.querySelectorAll("[data-bairro-grupo]").forEach((grupo) =>
+    grupo.classList.toggle("selecionado", grupo.dataset.bairroGrupo === nome));
+  const b = dados.mapa.bairros.find((x) => x.bairro === nome);
+  if (card && b) {
+    card.innerHTML = cardBairroHtml(b);
+    ligarBotaoBairro(card);
+    // Reinicia o crossfade/slide do conteúdo e a cascata do ranking.
+    card.classList.remove("trocou");
+    void card.offsetWidth;
+    card.classList.add("trocou");
+    animarNumerosMapa(card);
+  }
+}
+function ligarBotaoBairro(raiz = document) {
+  raiz.querySelector("[data-ver-bairro]")
+    ?.addEventListener("click", abrirDrawerBairro);
+}
+
+// Zoom/pan próprios sobre o grupo SVG (sem biblioteca, sem mapa-base).
+// Botões e roda do mouse interpolam até o alvo (sem salto); arrastar é
+// direto, cancelando qualquer interpolação em curso.
+const mapaZoom = { k: 1, x: 0, y: 0 };
+const mapaZoomAlvo = { k: 1, x: 0, y: 0 };
+let mapaZoomToken = 0;
+function aplicarZoomMapa() {
+  const grupo = el("mapa-grupo");
+  if (!grupo) return;
+  const cx = 260, cy = 380;
+  grupo.setAttribute("transform",
+    `translate(${(cx + mapaZoom.x).toFixed(1)} ${(cy + mapaZoom.y).toFixed(1)}) ` +
+    `scale(${mapaZoom.k.toFixed(3)}) translate(${-cx} ${-cy})`);
+}
+function animarZoomMapa(dur = 380) {
+  const token = ++mapaZoomToken;
+  if (REDUZ_MOVIMENTO) {
+    Object.assign(mapaZoom, mapaZoomAlvo);
+    aplicarZoomMapa();
+    return;
+  }
+  const de = { ...mapaZoom }, para = { ...mapaZoomAlvo };
+  const t0 = performance.now();
+  const passo = (t) => {
+    if (token !== mapaZoomToken) return;
+    const k = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3); // easeOutCubic, mesmo espírito do CSS
+    mapaZoom.k = de.k + (para.k - de.k) * e;
+    mapaZoom.x = de.x + (para.x - de.x) * e;
+    mapaZoom.y = de.y + (para.y - de.y) * e;
+    aplicarZoomMapa();
+    if (k < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
+function ajustarZoomMapa(delta, dur) {
+  mapaZoomAlvo.k = Math.max(1, Math.min(2.75, mapaZoomAlvo.k + delta));
+  if (mapaZoomAlvo.k === 1) { mapaZoomAlvo.x = 0; mapaZoomAlvo.y = 0; }
+  animarZoomMapa(dur);
+}
+function ligarMapa() {
+  const caixa = el("mapa-caixa");
+  if (!caixa) return;
+  mapaZoomToken += 1;
+  mapaZoom.k = 1; mapaZoom.x = 0; mapaZoom.y = 0;
+  mapaZoomAlvo.k = 1; mapaZoomAlvo.x = 0; mapaZoomAlvo.y = 0;
+  aplicarZoomMapa();
+  animarNumerosMapa(el("mapa-card-bairro"));
+  document.querySelectorAll("[data-bairro-btn]").forEach((btn) =>
+    btn.addEventListener("click", () => selecionarBairro(btn.dataset.bairroBtn)));
+  ligarBotaoBairro();
+  let arrastou = false;
   caixa.querySelectorAll("path[data-bairro]").forEach((path) => {
-    path.addEventListener("click", () => { if (!mapaArrastou) escolher(path.dataset.bairro); });
-    path.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolher(path.dataset.bairro); }
+    path.addEventListener("click", () => { if (!arrastou) selecionarBairro(path.dataset.bairro); });
+    path.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") selecionarBairro(path.dataset.bairro);
     });
-    const mostrarTip = (e) => {
-      const b = dados.mapa.bairros.find((x) => x.bairro === path.dataset.bairro);
-      if (!b) return;
-      const validos = b.total - b.branco - b.nulo;
-      tip.innerHTML = `<b>${esc(b.bairro)}</b>` + b.ranking.slice(0, 5).map((r, i) =>
-        `<span>${i + 1}º ${esc(r.nome)} — ${esc(r.votos)} votos (${(100 * r.votos / validos).toFixed(1).replace(".", ",")}%)</span>`).join("");
-      const r = caixa.getBoundingClientRect();
-      tip.hidden = false;
-      tip.style.left = Math.min(r.width - 230, Math.max(8, (e.clientX || r.left + 16) - r.left + 12)) + "px";
-      tip.style.top = Math.max(8, (e.clientY || r.top + 16) - r.top + 12) + "px";
-    };
-    path.addEventListener("pointermove", mostrarTip);
-    path.addEventListener("focus", mostrarTip);
-    path.addEventListener("pointerleave", () => { tip.hidden = true; });
-    path.addEventListener("blur", () => { tip.hidden = true; });
+    path.addEventListener("focus", () => selecionarBairro(path.dataset.bairro));
+    path.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selecionarBairro(path.dataset.bairro);
+        abrirDrawerBairro();
+      }
+    });
   });
   caixa.querySelectorAll("[data-zoom]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      mapaVista.zoom = Math.max(11, Math.min(16, mapaVista.zoom + Number(btn.dataset.zoom)));
-      desenharMapa();
-    }));
-}
-let mapaArrastou = false;
-function ligarMapa() {
-  const caixa = document.getElementById("mapa-caixa");
-  if (!caixa) return;
-  desenharMapa();
-  document.querySelectorAll("[data-bairro-btn]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      bairroSelecionado = btn.dataset.bairroBtn;
-      document.querySelectorAll("[data-bairro-btn]").forEach((b2) =>
-        b2.setAttribute("aria-pressed", b2 === btn ? "true" : "false"));
-      desenharMapa();
-      abrirDrawerBairro();
-    }));
+    btn.addEventListener("click", () =>
+      ajustarZoomMapa(0.35 * Number(btn.dataset.zoom), 380)));
   let arrasto = null;
   caixa.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button, a")) return;
-    arrasto = { x: e.clientX, y: e.clientY, lat: mapaVista.lat, lng: mapaVista.lng };
-    mapaArrastou = false;
+    if (e.target.closest("button")) return;
+    arrasto = { x: e.clientX, y: e.clientY, gx: mapaZoom.x, gy: mapaZoom.y };
+    arrastou = false;
   });
   caixa.addEventListener("pointermove", (e) => {
-    if (!arrasto) return;
+    if (!arrasto || mapaZoom.k <= 1) return;
     const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
-    if (Math.abs(dx) + Math.abs(dy) > 6) mapaArrastou = true;
-    if (!mapaArrastou) return;
-    const escala = 256 * 2 ** mapaVista.zoom;
-    mapaVista.lng = arrasto.lng - dx / escala * 360;
-    const s = Math.sin(arrasto.lat * Math.PI / 180);
-    const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * escala - dy;
-    mapaVista.lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / escala))) * 180 / Math.PI;
-    desenharMapa();
+    const svg = el("mapa-svg");
+    const fator = svg ? 520 / Math.max(1, svg.clientWidth) : 1;
+    if (!arrastou && Math.abs(dx) + Math.abs(dy) > 6) {
+      // Arrastar assume na hora: cancela a interpolação a partir da
+      // posição atual, sem lag nem salto. Clique simples não cancela.
+      arrastou = true;
+      mapaZoomToken += 1;
+      arrasto.gx = mapaZoom.x - dx * fator;
+      arrasto.gy = mapaZoom.y - dy * fator;
+    }
+    if (!arrastou) return;
+    mapaZoom.x = arrasto.gx + dx * fator;
+    mapaZoom.y = arrasto.gy + dy * fator;
+    Object.assign(mapaZoomAlvo, mapaZoom);
+    aplicarZoomMapa();
   });
-  const fim = () => { arrasto = null; setTimeout(() => { mapaArrastou = false; }, 50); };
+  const fim = () => { arrasto = null; setTimeout(() => { arrastou = false; }, 50); };
   caixa.addEventListener("pointerup", fim);
   caixa.addEventListener("pointercancel", fim);
   caixa.addEventListener("wheel", (e) => {
     e.preventDefault();
-    mapaVista.zoom = Math.max(11, Math.min(16, mapaVista.zoom + (e.deltaY < 0 ? 1 : -1)));
-    desenharMapa();
+    ajustarZoomMapa(e.deltaY < 0 ? 0.2 : -0.2, 260);
   }, { passive: false });
-  let redim;
-  window.addEventListener("resize", () => {
-    clearTimeout(redim);
-    redim = setTimeout(() => { if (document.getElementById("mapa-caixa")) desenharMapa(); }, 150);
-  });
 }
 
 function detalheBairro(b) {
-  const validos = b.total - b.branco - b.nulo;
+  const validos = validosBairro(b);
   return `<h2>${esc(b.bairro)}</h2>
-    <p class="meta-line">${b.eleitores.toLocaleString("pt-BR")} eleitores aptos ·
-    ${validos.toLocaleString("pt-BR")} votos válidos para vereador
+    <p class="meta-line">${fmtNum(b.eleitores)} eleitores aptos ·
+    ${fmtNum(validos)} votos válidos para vereador
     (legenda ${b.legenda}, brancos ${b.branco}, nulos ${b.nulo}) ·
     ${b.ranking.length} candidatos com voto aqui.</p>
     <p class="meta-line">Local(is) de votação: ${b.locais.map((l) =>
@@ -767,30 +916,71 @@ function detalheBairro(b) {
     <div id="ranking-bairro"></div>`;
 }
 
-
 function mapa() {
   if (!dados.mapa) return secaoIndisponivel("mapa");
   if (!bairroSelecionado) bairroSelecionado = dados.mapa.bairros[0].bairro;
-  const vencedores = [...new Map(dados.mapa.bairros.map((b) =>
-    [b.ranking[0].nome, b.ranking[0]])).values()];
-  const dot = (nome) => `<svg class="ponto-legenda" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="${corVencedor(nome)}"></circle></svg>`;
+  const bairros = dados.mapa.bairros;
+  const eleitores = bairros.reduce((a, b) => a + (b.eleitores || 0), 0);
+  const validos = bairros.reduce((a, b) => a + validosBairro(b), 0);
+  const locais = bairros.reduce((a, b) => a + b.locais.length, 0);
+  const soma = new Map();
+  for (const b of bairros) for (const r of b.ranking) {
+    const atual = soma.get(r.nome) || { nome: r.nome, votos: 0, eleito: r.eleito };
+    atual.votos += r.votos;
+    soma.set(r.nome, atual);
+  }
+  const top3 = [...soma.values()].sort((a, b) => b.votos - a.votos).slice(0, 3);
+  const sel = bairros.find((b) => b.bairro === bairroSelecionado) || bairros[0];
+  const dot = (nome) => `<svg class="ponto-legenda" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="${corBairro(nome)}"></circle></svg>`;
   return `<section>
     <div class="sec-head"><h2>Mapa da votação de 2024</h2>
       <span class="hint">vereador mais votado em cada bairro</span></div>
-    <p class="note">Toque num bairro — no mapa ou nos botões — para abrir o painel
-    com todos os candidatos e os votos ali. Os pontos brancos são os locais de votação.</p>
-    <p class="aviso">${esc(dados.mapa.aviso_limites)}</p>
-    <div class="bairro-btns" role="group" aria-label="Escolher bairro">
-    ${dados.mapa.bairros.map((b) => `<button type="button" data-bairro-btn="${esc(b.bairro)}"
-      aria-pressed="${b.bairro === bairroSelecionado}">${dot(b.ranking[0].nome)}${esc(b.bairro)}</button>`).join("")}
+    <div class="mapa-painel">
+      <div class="bairro-btns" role="group" aria-label="Escolher bairro">
+      ${bairros.map((b) => `<button type="button" data-bairro-btn="${esc(b.bairro)}"
+        class="${b.bairro === bairroSelecionado ? "ativo" : ""}"
+        aria-pressed="${b.bairro === bairroSelecionado}">${dot(b.bairro)}${esc(b.bairro)}</button>`).join("")}
+      </div>
+      <div class="mapa-grade">
+        <aside class="mapa-card-municipio" aria-label="Resumo do município">
+          <p class="mapa-card-lab">Município</p>
+          <h3 class="mapa-card-titulo">Lavrinhas</h3>
+          <p class="mapa-card-meta">${fmtNum(eleitores)} eleitores aptos<br>
+            ${fmtNum(validos)} votos válidos para vereador</p>
+          <p class="mapa-card-lab mapa-ranking-lab">Mais votados na soma</p>
+          <ol class="mapa-ranking mapa-ranking-escuro">
+            ${top3.map((r) => `<li>
+              <span class="mapa-nome">${esc(r.nome)}</span>
+              <span class="mapa-votos">${fmtNum(r.votos)} <small>${fmtPct1(r.votos, validos)}</small></span>
+            </li>`).join("")}
+          </ol>
+          <p class="mapa-nota">Soma dos ${bairros.length} bairros do mapa ·
+            ${locais} locais de votação</p>
+        </aside>
+        <div id="mapa-caixa" aria-label="Mapa interativo dos bairros de Lavrinhas">
+          ${svgMapa()}
+          <div class="mapa-zoom">
+            <button type="button" data-zoom="-1" aria-label="Afastar mapa">−</button>
+            <button type="button" data-zoom="1" aria-label="Aproximar mapa">+</button>
+          </div>
+        </div>
+        <aside class="mapa-card-bairro" id="mapa-card-bairro" aria-live="polite">
+          ${cardBairroHtml(sel)}
+        </aside>
+      </div>
+      <div class="mapa-rodape">
+        <div>
+          <p class="mapa-rodape-lab">TSE · Eleições municipais 2024</p>
+          <p class="mapa-rodape-titulo">Vereador mais votado por bairro</p>
+          <p class="mapa-rodape-sub">Lavrinhas · SP</p>
+        </div>
+        <p class="mapa-rodape-dica">Toque ou passe o mouse num bairro para trocar o card.</p>
+      </div>
     </div>
-    <div id="mapa-caixa" aria-label="Mapa interativo dos bairros de Lavrinhas"></div>
-    <div class="legend">${vencedores.map((v) =>
-      `<span>${dot(v.nome)}${esc(v.nome)}${v.eleito ? "" : " (não eleito)"}</span>`).join("")}</div>
+    <p class="aviso">${esc(dados.mapa.aviso_limites)}</p>
     <p class="note">${esc(dados.mapa.fonte)}</p>
   </section>`;
 }
-
 
 function fecharDrawer() {
   document.querySelectorAll(".drawer, .drawer-back").forEach((e) => e.remove());
@@ -813,24 +1003,30 @@ function abrirDrawerBairro() {
   document.body.append(fundo, painel);
   document.addEventListener("keydown", escDrawer);
   painel.querySelector(".close").focus();
-  const validos = b.total - b.branco - b.nulo;
+  const validos = validosBairro(b);
   const maior = b.ranking[0]?.votos || 1;
   listaPaginada("ranking-bairro", b.ranking, (r, i) => `
     <li class="voto-item"><span class="pos">${i + 1}º</span>
       <span class="nm">${esc(r.nome)}${r.eleito ? ' <span class="tag">eleito</span>' : ""}
       ${r.suplente ? ' <span class="tag">suplente</span>' : ""}
       <small>nº ${esc(r.numero)}</small></span>
-      <span class="qt">${esc(r.votos)}<small>${(100 * r.votos / validos).toFixed(1).replace(".", ",")}% dos válidos</small></span>
+      <span class="qt">${esc(r.votos)}<small>${fmtPct1(r.votos, validos)} dos válidos</small></span>
       ${barraSvg(r.votos, maior)}</li>`);
   const lista = el("ranking-bairro");
   const itens = lista.querySelectorAll(".voto-item");
   if (itens.length) {
     const ul = document.createElement("ul");
-    ul.className = "voto-rank";
+    ul.className = "voto-rank ranking-entra";
     itens[0].before(ul);
-    itens.forEach((li) => ul.append(li));
+    itens.forEach((li) => {
+      li.removeAttribute("data-reveal");
+      li.classList.remove("revelado",
+        ...[...li.classList].filter((c) => c.startsWith("atraso-")));
+      ul.append(li);
+    });
   }
 }
+
 // ---------- Lei Orgânica e Regimento ----------
 
 function leiOrganica() {
@@ -1150,12 +1346,22 @@ function navegar(rota) {
 function mostrar(aba, parametro) {
   fecharDrawer();
   const abaNav = ABA_DA_ROTA[aba] || aba;
-  document.querySelectorAll("#abas button").forEach((b) => {
+  document.querySelectorAll("[data-aba]").forEach((b) => {
     const ativa = b.dataset.aba === abaNav;
     b.classList.toggle("ativo", ativa);
-    b.setAttribute("aria-selected", ativa ? "true" : "false");
-    if (ativa) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (b.hasAttribute("aria-selected"))
+      b.setAttribute("aria-selected", ativa ? "true" : "false");
+    if (ativa) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
+  const btnMais = el("nav-mais");
+  if (btnMais) {
+    const noMais = ["comparar", "lei-organica", "fontes"].includes(abaNav);
+    btnMais.classList.toggle("ativo", noMais);
+    if (noMais) btnMais.setAttribute("aria-current", "page");
+    else btnMais.removeAttribute("aria-current");
+  }
+  fecharMais();
   const conteudo = el("conteudo");
   conteudo.classList.add("trocando");
   const faltando = (DADOS_DA_ROTA[aba] || []).filter((n) => pendentes.has(n) && !dados[n]);
@@ -1204,8 +1410,33 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   navegar(destino);
 });
-document.querySelectorAll("#abas button").forEach((b) =>
+document.querySelectorAll("[data-aba]").forEach((b) =>
   b.addEventListener("click", () => navegar(b.dataset.aba)));
+// Folha "Mais" da barra inferior mobile.
+let ultimoFocoMais = null;
+function fecharMais() {
+  const folha = el("folha-mais"), fundo = el("mais-back"), btn = el("nav-mais");
+  if (!folha || folha.hidden) return;
+  folha.hidden = true;
+  if (fundo) fundo.hidden = true;
+  if (btn) btn.setAttribute("aria-expanded", "false");
+  document.removeEventListener("keydown", escMais);
+  if (ultimoFocoMais) ultimoFocoMais.focus();
+}
+function escMais(e) { if (e.key === "Escape") fecharMais(); }
+function abrirMais() {
+  const folha = el("folha-mais"), fundo = el("mais-back"), btn = el("nav-mais");
+  if (!folha) return;
+  ultimoFocoMais = document.activeElement;
+  folha.hidden = false;
+  if (fundo) fundo.hidden = false;
+  if (btn) btn.setAttribute("aria-expanded", "true");
+  document.addEventListener("keydown", escMais);
+  folha.querySelector(".mais-lista button")?.focus();
+}
+el("nav-mais")?.addEventListener("click", abrirMais);
+el("mais-close")?.addEventListener("click", fecharMais);
+el("mais-back")?.addEventListener("click", fecharMais);
 if (!location.hash) history.replaceState({ entrada: 0 }, "", "#home");
 else history.replaceState({ entrada: 0 }, "", location.hash);
 carregar().catch((e) => {
