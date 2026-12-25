@@ -1,15 +1,15 @@
 {
- "gerado_em": "2026-12-24T10:30:54.875401+00:00",
- "ultima_coleta": "2026-12-24T10:30:54.775732+00:00",
+ "gerado_em": "2026-12-25T10:29:08.778606+00:00",
+ "ultima_coleta": "2026-12-25T10:29:08.700131+00:00",
  "coletas": [
   {
    "fonte": "PNCP (Prefeitura de Lavrinhas)",
-   "terminada_em": "2026-12-24T10:30:54.775732+00:00",
+   "terminada_em": "2026-12-25T10:29:08.700131+00:00",
    "status": "ok"
   },
   {
    "fonte": "SAPL Câmara de Lavrinhas",
-   "terminada_em": "2026-12-24T10:21:20.181214+00:00",
+   "terminada_em": "2026-12-25T10:19:38.266349+00:00",
    "status": "ok"
   }
  ],
